@@ -2,7 +2,6 @@ import json
 from pathlib import Path
 
 import jsonschema
-
 from investigator.models import DiagnosisReport
 
 SCHEMA_PATH = Path("docs/diagnosis_report.schema.json")

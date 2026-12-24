@@ -4,7 +4,7 @@ import asyncio
 import hashlib
 import json
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from investigator.checks.base import CheckContext
@@ -30,6 +30,7 @@ from investigator.models import (
     Incident,
     IncidentRun,
     IncidentState,
+    LLMCallRecord,
     Severity,
     TimelineEvent,
     ToolCallRecord,
@@ -96,14 +97,14 @@ class InvestigatorEngine:
                 await asyncio.sleep(debounce_seconds)
             await self.run_investigation(incident_id)
         except Exception as e:
-            await self.store.append_audit(ts=datetime.now(timezone.utc).isoformat(), kind="engine_error", incident_id=incident_id, run_id=None,
+            await self.store.append_audit(ts=datetime.now(UTC).isoformat(), kind="engine_error", incident_id=incident_id, run_id=None,
                                           payload={"error": f"{type(e).__name__}: {e}"})
 
     async def _intake(self, sig: AlertSignal) -> Incident:
         async with self._lock:
             dedupe = self._dedupe_key(sig)
             existing = await self.store.find_open_by_dedupe(dedupe)
-            now = datetime.now(timezone.utc)
+            now = datetime.now(UTC)
             if existing:
                 inc = Incident.model_validate(existing)
                 inc.alerts.append(sig)
@@ -138,8 +139,8 @@ class InvestigatorEngine:
         if not raw:
             return
         inc = Incident.model_validate(raw)
-        inc.resolved_at = sig.ends_at or datetime.now(timezone.utc)
-        inc.updated_at = datetime.now(timezone.utc)
+        inc.resolved_at = sig.ends_at or datetime.now(UTC)
+        inc.updated_at = datetime.now(UTC)
         inc.state = IncidentState.CLOSED
         await self.store.upsert_incident(json.loads(inc.model_dump_json()))
         await self.store.append_audit(ts=inc.updated_at.isoformat(), kind="alert_resolved", incident_id=incident_id, run_id=None,
@@ -173,7 +174,7 @@ class InvestigatorEngine:
             raise ValueError(f"incident not found: {incident_id}")
         inc = Incident.model_validate(raw)
         inc.state = IncidentState.INVESTIGATING
-        inc.updated_at = datetime.now(timezone.utc)
+        inc.updated_at = datetime.now(UTC)
         await self.store.upsert_incident(json.loads(inc.model_dump_json()))
 
         run = IncidentRun(run_id=f"run_{uuid.uuid4().hex[:12]}", incident_id=incident_id, model=self.settings.llm_model,
@@ -195,8 +196,11 @@ class InvestigatorEngine:
             await self.store.save_evidence(incident_id, json.loads(ev.model_dump_json()))
 
         try:
+            # Resolve baseline-reset boundary first so Detect cannot be contaminated by prior runs.
+            boundary = await self._baseline_boundary(gateway, inc)
+
             # DETECT
-            detection = await self._detect(inc, gateway, add_evidence, run)
+            detection = await self._detect(inc, gateway, add_evidence, run, boundary)
             run.decision_trace.append({"step": "detect", "result": detection.model_dump()})
 
             if detection.verdict == Verdict.FALSE_ALARM:
@@ -208,7 +212,6 @@ class InvestigatorEngine:
                 return report
 
             # TRIAGE
-            boundary = await self._baseline_boundary(gateway, inc)
             snapshot = await self._triage(inc, gateway, add_evidence, run, boundary)
             run.decision_trace.append({"step": "triage", "summary": {k: (len(v) if isinstance(v, list) else str(type(v))) for k, v in snapshot.items()}})
 
@@ -242,7 +245,7 @@ class InvestigatorEngine:
         except Exception as e:
             run.status = "failed"
             run.error = f"{type(e).__name__}: {e}"
-            run.completed_at = datetime.now(timezone.utc)
+            run.completed_at = datetime.now(UTC)
             await self.store.save_run(json.loads(run.model_dump_json()))
             # publish evidence collected so far
             detection = DetectionResult(verdict=Verdict.UNCERTAIN, severity=Severity.MEDIUM, failure_domains=[FailureDomain.OTHER], summary=f"Investigation failed: {type(e).__name__}")
@@ -252,14 +255,16 @@ class InvestigatorEngine:
             await self._finalize(inc, run, report, failed=True)
             return report
 
-    async def _detect(self, inc: Incident, gateway: GatewayClient, add_evidence, run: IncidentRun) -> DetectionResult:
+    async def _detect(self, inc: Incident, gateway: GatewayClient, add_evidence, run: IncidentRun, boundary: str | None = None) -> DetectionResult:
         # Gather minimal detection signals: alert persistence/count, recent firing alerts, change correlation.
         labels = inc.alerts[-1].labels if inc.alerts else {}
         alert_name = labels.get("alertname", "unknown")
         firing_count = sum(1 for a in inc.alerts if a.status.lower() == "firing")
         resolved_count = sum(1 for a in inc.alerts if a.status.lower() == "resolved")
-        now = datetime.now(timezone.utc)
-        window_start = (now - timedelta(minutes=30)).isoformat()
+        now = datetime.now(UTC)
+        boundary_dt = _parse_dt(boundary) if boundary else None
+        window_start_dt = max(now - timedelta(minutes=30), boundary_dt) if boundary_dt else (now - timedelta(minutes=30))
+        window_start = window_start_dt.isoformat()
         changes = {}
         try:
             changes = await gateway.change_log(since=window_start, limit=20)
@@ -276,7 +281,9 @@ class InvestigatorEngine:
         symptom = (inc.symptom_summary or "").lower()
         domains: list[FailureDomain] = []
         def add(d: FailureDomain):
-            if d not in domains: domains.append(d)
+            if d not in domains:
+                domains.append(d)
+
         for domain_name, keywords in (self.domains_cfg.get("detection_keywords") or {}).items():
             try:
                 domain = FailureDomain(domain_name)
@@ -284,7 +291,8 @@ class InvestigatorEngine:
                 continue
             if any(str(k).lower() in symptom for k in keywords or []):
                 add(domain)
-        if not domains: add(FailureDomain.OTHER)
+        if not domains:
+            add(FailureDomain.OTHER)
 
         # Live read-only detection signals: current firing alerts and recent orchestration failures.
         # A transient alert that self-resolves without hard failure signatures is a false alarm;
@@ -300,9 +308,9 @@ class InvestigatorEngine:
             and all((a.get("labels") or {}).get(k) == v for k, v in labels.items() if k in {"service", "table", "dag_id"})
             for a in active_alerts
         )
-        # Only *recent* failed runs count as an active hard failure; stale history must not
-        # contaminate a new transient/ambiguous symptom.
-        recent_cutoff = now - timedelta(minutes=5)
+        # Only *recent* failed runs after the baseline-reset boundary count as an active hard failure;
+        # stale history must not contaminate a new transient/ambiguous symptom.
+        recent_cutoff = max(now - timedelta(minutes=5), boundary_dt) if boundary_dt else (now - timedelta(minutes=5))
         failed_tasks = 0
         for dag_id in (self.topology.setting("orchestration", "dag_ids", []) or []):
             try:
@@ -363,7 +371,7 @@ class InvestigatorEngine:
 
     async def _baseline_boundary(self, gateway: GatewayClient, inc: Incident) -> str:
         """Find the last generic baseline-reset marker so prior scenarios cannot leak evidence."""
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         onset = inc.first_seen_at or now
         since = (min(onset, now) - timedelta(minutes=180)).isoformat()
         boundary: datetime | None = None
@@ -404,7 +412,7 @@ class InvestigatorEngine:
 
         # snapshot
         snapshot: dict[str, Any] = {"seeds": mapped, "neighborhood": neighborhood, "blast_radius": blast}
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         start = (now - timedelta(minutes=60)).isoformat()
         if boundary_iso:
             try:
@@ -501,7 +509,7 @@ class InvestigatorEngine:
             snapshot.get("neighborhood") or [],
             top_k=4,
         )
-        await self.store.append_audit(ts=datetime.now(timezone.utc).isoformat(), kind="knowledge_retrieval",
+        await self.store.append_audit(ts=datetime.now(UTC).isoformat(), kind="knowledge_retrieval",
                                       incident_id=inc.incident_id, run_id=run.run_id,
                                       payload={"method": "bm25", "neighborhood": snapshot.get("neighborhood") or [],
                                                "chunks": [{"chunk_id": h["chunk_id"], "score": h["score"]} for h in kn_hits],
@@ -575,8 +583,8 @@ class InvestigatorEngine:
         allowed_domains = set(self.domains_cfg.get("domains", []))
         allowed_checks = set(self.registry.allowed_types())
         nodes = set(self.topology.nodes())
-        out = []
-        seen = set()
+        out: list[Hypothesis] = []
+        seen: set[str] = set()
         for h in hypotheses[:6]:
             if h.hypothesis_id in seen:
                 h.hypothesis_id = f"{h.hypothesis_id}_{len(out)+1}"
@@ -608,7 +616,7 @@ class InvestigatorEngine:
         return out[:6]
 
     async def _run_checks(self, hypotheses: list[Hypothesis], results_by_h: dict[str, list], gateway: GatewayClient, inc: Incident, snapshot: dict[str, Any], add_evidence, run: IncidentRun, max_tool_calls: int, boundary_iso: str | None = None) -> None:
-        ctx = CheckContext(gateway=gateway, topology=self.topology, incident_id=inc.incident_id, now_iso=datetime.now(timezone.utc).isoformat(), symptom_text=inc.symptom_summary, evidence_sink=add_evidence, window_start_iso=boundary_iso)
+        ctx = CheckContext(gateway=gateway, topology=self.topology, incident_id=inc.incident_id, now_iso=datetime.now(UTC).isoformat(), symptom_text=inc.symptom_summary, evidence_sink=add_evidence, window_start_iso=boundary_iso)
         for h in hypotheses:
             if h.hypothesis_id == "H_UNKNOWN" or h.rejected:
                 continue
@@ -616,7 +624,6 @@ class InvestigatorEngine:
                 if len(run.tool_calls) >= max_tool_calls:
                     return
                 # avoid duplicate check
-                key = (h.hypothesis_id, spec.check_type, json.dumps(spec.params, sort_keys=True, default=str))
                 if any((h.hypothesis_id, r.check_type, json.dumps(r.time_range, sort_keys=True, default=str), r.query) == (h.hypothesis_id, spec.check_type, json.dumps(r.time_range, sort_keys=True, default=str), r.query) and json.dumps(spec.params, sort_keys=True, default=str) in r.query + json.dumps(r.value, default=str) for r in results_by_h.get(h.hypothesis_id, [])):
                     pass
                 res, evs = await self.registry.run(h.hypothesis_id, spec, ctx)
@@ -710,12 +717,25 @@ class InvestigatorEngine:
     def _build_report(self, inc: Incident, run: IncidentRun, detection: DetectionResult, ranked: list[Hypothesis], score_expl: dict[str, Any],
                       evidence: list[EvidenceItem], *, inconclusive: bool, status: DiagnosisStatus, missing: list[str]) -> DiagnosisReport:
         top = ranked[0] if ranked else None
+        # On abstention, explicitly promote the fixed-score UNKNOWN hypothesis to top
+        # so the report never presents an unverified root cause as its conclusion.
+        if inconclusive and top and top.hypothesis_id != "H_UNKNOWN":
+            unknown_h = next((h for h in ranked if h.hypothesis_id == "H_UNKNOWN"), None)
+            if unknown_h is not None:
+                top = unknown_h
         rejected = []
         for h in ranked:
             if h.rejected:
                 rejected.append({"hypothesis_id": h.hypothesis_id, "component": h.component, "mechanism": h.mechanism, "reason": h.rejection_reason})
             elif top and h.hypothesis_id != top.hypothesis_id and h.hypothesis_id != "H_UNKNOWN":
-                rejected.append({"hypothesis_id": h.hypothesis_id, "component": h.component, "mechanism": h.mechanism, "score": h.score, "confidence": h.confidence, "reason": "Lower evidence score than top hypothesis"})
+                rejected.append({
+                    "hypothesis_id": h.hypothesis_id,
+                    "component": h.component,
+                    "mechanism": h.mechanism,
+                    "score": h.score,
+                    "confidence": h.confidence,
+                    "reason": "Did not meet diagnosis threshold (inconclusive)" if inconclusive else "Lower evidence score than top hypothesis",
+                })
 
         # timeline
         timeline = []
@@ -772,24 +792,18 @@ class InvestigatorEngine:
                 "completed_at": (run.completed_at.isoformat() if run.completed_at else None),
             },
         )
-        # attach evidence IDs to top hypothesis
-        if top:
-            ev_ids = []
-            for h in ranked:
-                # collect from results via decision trace not stored on hypothesis; leave as is
-                pass
         return report
 
     async def _finalize(self, inc: Incident, run: IncidentRun, report: DiagnosisReport, failed: bool = False) -> None:
         run.status = "failed" if failed else "completed"
-        run.completed_at = datetime.now(timezone.utc)
+        run.completed_at = datetime.now(UTC)
         await self.store.save_run(json.loads(run.model_dump_json()))
         inc.state = IncidentState.DIAGNOSED
-        inc.updated_at = datetime.now(timezone.utc)
+        inc.updated_at = datetime.now(UTC)
         await self.store.upsert_incident(json.loads(inc.model_dump_json()))
         # save report files
         self._write_report_files(report, run)
-        await self.store.append_audit(ts=datetime.now(timezone.utc).isoformat(), kind="diagnosis_completed", incident_id=inc.incident_id, run_id=run.run_id,
+        await self.store.append_audit(ts=datetime.now(UTC).isoformat(), kind="diagnosis_completed", incident_id=inc.incident_id, run_id=run.run_id,
                                       payload={"status": report.status.value, "top_hypothesis_id": report.top_hypothesis_id, "confidence": report.confidence})
 
     def _write_report_files(self, report: DiagnosisReport, run: IncidentRun) -> None:
@@ -821,7 +835,7 @@ def _parse_dt(value: Any):
         s = str(value).replace("Z", "+00:00")
         dt = datetime.fromisoformat(s)
         if dt.tzinfo is None:
-            dt = dt.replace(tzinfo=timezone.utc)
+            dt = dt.replace(tzinfo=UTC)
         return dt
     except Exception:
         return None

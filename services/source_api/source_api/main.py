@@ -3,11 +3,12 @@ from __future__ import annotations
 import os
 import random
 import sqlite3
-from datetime import datetime, timedelta, timezone
+import time
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, Query
+from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel
 
 app = FastAPI(title="Mock Source API", version="0.1.0")
@@ -41,7 +42,7 @@ def _init() -> None:
 
 
 def _seed(conn: sqlite3.Connection) -> None:
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     segments = ["smb", "mid", "enterprise"]
     countries = ["US", "CA", "GB", "DE", "IN"]
     for i in range(1, 51):
@@ -110,9 +111,8 @@ def _maybe_fault() -> dict[str, Any]:
 def orders(since: str | None = None, limit: int = Query(500, ge=1, le=5000)) -> Any:
     st = _maybe_fault()
     if st["latency_ms"] > 0:
-        import time as _t; _t.sleep(min(st["latency_ms"], 5000) / 1000.0)
+        time.sleep(min(st["latency_ms"], 5000) / 1000.0)
     if st["mode"] == "http_500" or (st["error_rate"] > 0 and random.random() < st["error_rate"]):
-        from fastapi import HTTPException
         raise HTTPException(status_code=500, detail="simulated upstream failure")
     q = "SELECT * FROM orders"
     args: list[Any] = []
@@ -141,9 +141,8 @@ def orders(since: str | None = None, limit: int = Query(500, ge=1, le=5000)) -> 
 def customers(limit: int = Query(500, ge=1, le=5000)) -> Any:
     st = _maybe_fault()
     if st["latency_ms"] > 0:
-        import time as _t; _t.sleep(min(st["latency_ms"], 5000) / 1000.0)
+        time.sleep(min(st["latency_ms"], 5000) / 1000.0)
     if st["mode"] == "http_500" or (st["error_rate"] > 0 and random.random() < st["error_rate"]):
-        from fastapi import HTTPException
         raise HTTPException(status_code=500, detail="simulated upstream failure")
     with _conn() as conn:
         rows = conn.execute("SELECT * FROM customers ORDER BY updated_at DESC LIMIT ?", (limit,)).fetchall()

@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
-
 from investigator.checks.base import CheckContext, evidence_id, make_result
 from investigator.models import CheckResultStatus, CheckSpec, EvidenceItem
 from investigator.redaction import redact_text

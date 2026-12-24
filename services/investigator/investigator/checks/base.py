@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any, Protocol
 
 from investigator.connectors.gateway_client import GatewayClient
@@ -25,13 +25,13 @@ class CheckContext:
         When a boundary is known, historical evidence from an earlier baseline is excluded so
         that unrelated past incidents cannot spuriously support a new hypothesis.
         """
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         start = now - timedelta(minutes=max_window_minutes)
         if self.window_start_iso:
             try:
                 boundary = datetime.fromisoformat(self.window_start_iso.replace("Z", "+00:00"))
                 if boundary.tzinfo is None:
-                    boundary = boundary.replace(tzinfo=timezone.utc)
+                    boundary = boundary.replace(tzinfo=UTC)
                 start = max(start, boundary)
             except Exception:
                 pass

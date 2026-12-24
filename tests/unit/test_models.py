@@ -1,4 +1,4 @@
-from investigator.models import DiagnosisReport, DiagnosisStatus, Verdict, Severity, FailureDomain
+from investigator.models import DiagnosisReport, DiagnosisStatus, FailureDomain, Severity, Verdict
 
 
 def test_report_schema_minimal():

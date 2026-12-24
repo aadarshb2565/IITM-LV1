@@ -1,0 +1,14 @@
+.git/
+.gitignore
+.env
+.ruff_cache/
+.mypy_cache/
+.pytest_cache/
+__pycache__/
+*.pyc
+*.log
+reports/out/
+reports/eval/
+data/
+platform/pipeline_repo/
+docs/screenshots/

@@ -1,7 +1,6 @@
 """Live end-to-end checks against a running `make demo` stack (inside the tools container)."""
 from __future__ import annotations
 
-import json
 import os
 import time
 from typing import Any
@@ -152,7 +151,7 @@ def test_04_test_inconclusive_case_abstains_with_missing_evidence():
 
 def test_05_test_live_readonly_enforcement_and_network_isolation():
     # Warehouse read-only DB role cannot write.
-    with pytest.raises(Exception):
+    with pytest.raises(psycopg.Error):
         with psycopg.connect(WAREHOUSE_RO_DSN) as conn:
             conn.execute("CREATE TABLE investigator_probe (x int)")
 

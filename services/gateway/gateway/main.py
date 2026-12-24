@@ -3,7 +3,6 @@ from __future__ import annotations
 import os
 import re
 import subprocess
-from datetime import datetime, timezone
 from typing import Any
 
 import httpx
@@ -68,7 +67,7 @@ async def health() -> dict[str, str]:
 async def topology(authorization: str | None = Header(default=None)) -> dict[str, Any]:
     _auth(authorization)
     try:
-        with open(TOPOLOGY_PATH, "r", encoding="utf-8") as f:
+        with open(TOPOLOGY_PATH, encoding="utf-8") as f:
             return yaml.safe_load(f) or {}
     except FileNotFoundError as e:
         raise HTTPException(status_code=404, detail=str(e)) from e

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import math
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from investigator.checks.base import CheckContext, evidence_id, make_result
@@ -20,7 +20,7 @@ class MetricBaselineCheck:
                                status=CheckResultStatus.UNAVAILABLE, source_kind=self.source_kind, weight_name="metric_baseline_deviation",
                                weight_value=0.0, query="", summary="Missing query param", error="missing_query"), []
 
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         baseline_min = int(params.get("baseline_window_minutes", 60))
         anomaly_min = int(params.get("anomaly_window_minutes", 10))
         direction = params.get("direction", "either")

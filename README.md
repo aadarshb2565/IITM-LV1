@@ -153,7 +153,17 @@ Each incident produces:
 - `reports/out/<incident_id>/report.md`, `report.html`
 - `reports/out/<incident_id>/trace.json` (hypotheses, tool calls, LLM calls, score changes, decisions)
 
-The UI shows verdict, severity, domain, timeline, causal chain, confidence, evidence (exact queries), rejected hypotheses, and gaps.
+The UI leads with a plain-language title, likely cause, affected component, confidence band (`Low`/`Medium`/`High`), suggested next check, and readable evidence labels. Scores, hypothesis IDs, evidence IDs, timeline, reasoning trace, and audit events live in the collapsed **Technical details** section.
+
+### UI
+
+| Overview | Diagnosed incident |
+|---|---|
+| ![Incidents overview dashboard](docs/screenshots/overview.png) | ![Diagnosed incident page](docs/screenshots/incident-diagnosed.png) |
+
+| Inconclusive incident | Technical details (expanded) |
+|---|---|
+| ![Inconclusive incident page](docs/screenshots/incident-inconclusive.png) | ![Expanded technical details section](docs/screenshots/incident-technical-details.png) |
 
 ## Add a connector / check / scenario
 

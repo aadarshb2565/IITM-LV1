@@ -84,7 +84,7 @@ def _safe_select(cur: psycopg.Cursor[Any], sql: str, args: tuple[Any, ...] = ())
     out = []
     for row in rows[:MAX_ROWS]:
         item = {}
-        for k, v in zip(cols, row):
+        for k, v in zip(cols, row, strict=False):
             item[k] = _mask_value(k, v)
         out.append(item)
     cur.execute("ROLLBACK")  # end read-only tx cleanly
@@ -132,7 +132,7 @@ async def query(body: QueryRequest) -> dict[str, Any]:
         # Validate identifiers before opening a DB connection.
         if body.template == "schema_columns":
             schema, table = _qualified_table(params)
-            query_kind = ("fixed", TEMPLATES[body.template], (schema, table))
+            query_kind: tuple[str, str, tuple[object, ...]] = ("fixed", TEMPLATES[body.template], (schema, table))
         elif body.template == "recent_rows_sample":
             schema, table = _qualified_table(params)
             order_col = _ident(str(params.get("order_column", "updated_at")), "order_column")

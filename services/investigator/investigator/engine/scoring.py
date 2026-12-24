@@ -52,7 +52,7 @@ def score_hypotheses(
     max_score = max(h.score for h in all_h)
     exps = [math.exp((h.score - max_score) / temperature) for h in all_h]
     z = sum(exps) or 1.0
-    for h, e in zip(all_h, exps):
+    for h, e in zip(all_h, exps, strict=False):
         h.confidence = round(e / z, 6)
 
     # cap confidence when <2 independent supporting sources
@@ -143,11 +143,13 @@ def _score_one(h: Hypothesis, results: list[CheckResult], cfg: dict[str, Any]) -
     total = float(h.prior)
     support_sources = 0
     refute_sources = 0
+    weight_cfg = cfg.get("weights", {})
+
+    def wval(r):
+        # config is source of truth; fall back to value carried by check
+        return float(weight_cfg.get(r.weight_name, r.weight_value))
+
     for source, rs in by_source.items():
-        weight_cfg = cfg.get("weights", {})
-        def wval(r):
-            # config is source of truth; fall back to value carried by check
-            return float(weight_cfg.get(r.weight_name, r.weight_value))
         supports = [wval(r) for r in rs if r.status == CheckResultStatus.SUPPORTS]
         refutes = [wval(r) for r in rs if r.status == CheckResultStatus.REFUTES]
         best_support = max(supports) if supports else 0.0

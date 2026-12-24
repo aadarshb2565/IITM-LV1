@@ -1,4 +1,4 @@
-from investigator.redaction import redact_text, redact_obj
+from investigator.redaction import redact_obj, redact_text
 
 
 def test_redact_secret_and_email():

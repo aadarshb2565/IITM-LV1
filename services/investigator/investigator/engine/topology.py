@@ -14,13 +14,13 @@ class TopologyGraph:
     raw_cfg: dict[str, Any] = field(default_factory=dict)
 
     @classmethod
-    def from_config(cls, cfg: dict[str, Any]) -> "TopologyGraph":
+    def from_config(cls, cfg: dict[str, Any]) -> TopologyGraph:
         g = cls()
         g.raw_cfg = dict(cfg)
         g.services = dict(cfg.get("services") or {})
         g.datasets = dict(cfg.get("datasets") or {})
         for edge in cfg.get("dependencies") or []:
-            if not isinstance(edge, (list, tuple)) or len(edge) != 2:
+            if not isinstance(edge, list | tuple) or len(edge) != 2:
                 continue
             src, dst = str(edge[0]), str(edge[1])
             g.edges_out[src].append(dst)

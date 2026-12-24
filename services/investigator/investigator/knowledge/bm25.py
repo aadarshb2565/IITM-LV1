@@ -111,7 +111,7 @@ class BM25:
         if not q:
             return []
         scored: list[tuple[KnowledgeChunk, float]] = []
-        for chunk, doc in zip(self.chunks, self.docs):
+        for chunk, doc in zip(self.chunks, self.docs, strict=False):
             if allowed_tags:
                 if not (chunk.tags & allowed_tags) and "runbook" not in chunk.path.lower() and not chunk.reviewed:
                     continue

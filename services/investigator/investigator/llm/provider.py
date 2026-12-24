@@ -35,7 +35,7 @@ class GatewayLLMProvider:
         self.provider = provider
         self.model = model
         self.timeout = timeout
-        self.gateway_url = (gateway_url or os.environ.get("GATEWAY_URL", "")).rstrip("/")
+        self.gateway_url = (gateway_url or os.environ.get("GATEWAY_URL") or "").rstrip("/")
         self.gateway_token = gateway_token or os.environ.get("GATEWAY_TOKEN", "")
 
     async def complete(self, *, system: str, user: str, max_tokens: int, temperature: float) -> LLMResponse:

@@ -5,7 +5,7 @@ import json
 import os
 import subprocess
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import psycopg
 import requests
@@ -68,7 +68,7 @@ def _git_repo_commit(message: str) -> str | None:
 
 def _post_change(component: str, change_type: str, summary: str, details: dict | None = None) -> None:
     payload = {
-        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "timestamp": datetime.now(UTC).isoformat(),
         "source": "injector",
         "component": component,
         "change_type": change_type,

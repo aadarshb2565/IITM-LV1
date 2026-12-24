@@ -5,7 +5,8 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from investigator.config import load_settings
 from investigator.engine.pipeline import InvestigatorEngine
@@ -13,6 +14,23 @@ from investigator.engine.pipeline import InvestigatorEngine
 settings = load_settings()
 engine = InvestigatorEngine(settings)
 app = FastAPI(title="Incident Investigator", version="0.1.0")
+
+STATIC_DIR = Path(__file__).resolve().parents[1] / "ui" / "static"
+if STATIC_DIR.exists():
+    app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+
+
+def _load_json(name: str, incident_id: str) -> Any | None:
+    """Read a report/trace JSON file from our own reports directory (path traversal safe)."""
+    if "/" in incident_id or "\\" in incident_id or incident_id in {".", ".."}:
+        raise HTTPException(status_code=400, detail="invalid incident id")
+    path = (settings.reports_dir / incident_id / name).resolve()
+    root = settings.reports_dir.resolve()
+    if root not in path.parents:
+        raise HTTPException(status_code=400, detail="invalid incident id")
+    if not path.exists():
+        return None
+    return json.loads(path.read_text(encoding="utf-8"))
 
 
 @app.on_event("startup")
@@ -37,6 +55,36 @@ async def list_incidents() -> dict[str, Any]:
     return {"items": items, "count": len(items)}
 
 
+@app.get("/api/overview")
+async def ui_overview() -> dict[str, Any]:
+    """Incident list enriched with current report summaries for the UI dashboard."""
+    items = await engine.store.list_incidents(limit=200)
+    enriched = []
+    for inc in items:
+        iid = str(inc.get("incident_id", ""))
+        report = _load_json("report.json", iid) if iid else None
+        if report:
+            top = next((h for h in (report.get("hypotheses") or []) if h.get("hypothesis_id") == report.get("top_hypothesis_id")), None)
+            enriched.append({
+                **inc,
+                "report": {
+                    "title": report.get("title"),
+                    "status": report.get("status"),
+                    "verdict": report.get("verdict"),
+                    "severity": report.get("severity"),
+                    "confidence": report.get("confidence"),
+                    "failure_domains": report.get("failure_domains"),
+                    "generated_at": report.get("generated_at"),
+                    "top_hypothesis_id": report.get("top_hypothesis_id"),
+                    "top_component": top.get("component") if top else None,
+                    "top": {"component": top.get("component"), "failure_domain": top.get("failure_domain")} if top else None,
+                },
+            })
+        else:
+            enriched.append({**inc, "report": None})
+    return {"items": enriched, "count": len(enriched)}
+
+
 @app.get("/incidents/{incident_id}")
 async def get_incident(incident_id: str) -> dict[str, Any]:
     inc = await engine.store.get_incident(incident_id)
@@ -47,28 +95,41 @@ async def get_incident(incident_id: str) -> dict[str, Any]:
     return {"incident": inc, "runs": runs, "evidence_count": len(evidence)}
 
 
+@app.get("/incidents/{incident_id}/overview")
+async def get_incident_overview(incident_id: str) -> dict[str, Any]:
+    inc = await engine.store.get_incident(incident_id)
+    if not inc:
+        raise HTTPException(status_code=404, detail="incident not found")
+    return {
+        "incident": inc,
+        "report": _load_json("report.json", incident_id),
+        "trace": _load_json("trace.json", incident_id),
+        "audit": await engine.store.list_audit(incident_id=incident_id, limit=2000),
+    }
+
+
 @app.get("/incidents/{incident_id}/report")
 async def get_report(incident_id: str) -> JSONResponse:
-    path = settings.reports_dir / incident_id / "report.json"
-    if not path.exists():
+    report = _load_json("report.json", incident_id)
+    if report is None:
         raise HTTPException(status_code=404, detail="report not found")
-    return JSONResponse(json.loads(path.read_text(encoding="utf-8")))
+    return JSONResponse(report)
 
 
 @app.get("/incidents/{incident_id}/report.md")
 async def get_report_md(incident_id: str) -> HTMLResponse:
-    path = settings.reports_dir / incident_id / "report.md"
-    if not path.exists():
+    path = (settings.reports_dir / incident_id / "report.md").resolve()
+    if not path.exists() or settings.reports_dir.resolve() not in path.parents:
         raise HTTPException(status_code=404, detail="report not found")
     return HTMLResponse(f"<pre>{_esc(path.read_text(encoding='utf-8'))}</pre>")
 
 
 @app.get("/incidents/{incident_id}/trace")
 async def get_trace(incident_id: str) -> JSONResponse:
-    path = settings.reports_dir / incident_id / "trace.json"
-    if not path.exists():
+    trace = _load_json("trace.json", incident_id)
+    if trace is None:
         raise HTTPException(status_code=404, detail="trace not found")
-    return JSONResponse(json.loads(path.read_text(encoding="utf-8")))
+    return JSONResponse(trace)
 
 
 @app.get("/incidents/{incident_id}/audit")
@@ -84,54 +145,12 @@ async def run_incident(incident_id: str) -> dict[str, Any]:
 
 
 @app.get("/", response_class=HTMLResponse)
-async def ui_index() -> str:
-    incidents = await engine.store.list_incidents(limit=100)
-    rows = []
-    for inc in incidents:
-        iid = inc.get("incident_id")
-        title = _esc(str(inc.get("title", "")))
-        state = _esc(str(inc.get("state", "")))
-        updated = _esc(str(inc.get("updated_at", "")))
-        rows.append(f"<tr><td><a href='/ui/incidents/{iid}'>{_esc(iid)}</a></td><td>{title}</td><td>{state}</td><td>{updated}</td></tr>")
-    body = "\n".join(rows) or "<tr><td colspan='4'>No incidents yet</td></tr>"
-    return f"""<!doctype html><html><head><meta charset='utf-8'><title>Incident Intelligence</title>
-    <style>body{{font-family:system-ui,Arial,sans-serif;max-width:1200px;margin:2rem auto;padding:0 1rem}} table{{border-collapse:collapse;width:100%}} td,th{{border:1px solid #ddd;padding:8px;vertical-align:top}} th{{background:#f6f8fa}}</style>
-    </head><body>
-    <h1>Incident Intelligence</h1>
-    <p>Read-only advisor. Shows incidents, evidence, hypotheses, confidence, and traces.</p>
-    <table><thead><tr><th>Incident</th><th>Title</th><th>State</th><th>Updated</th></tr></thead><tbody>{body}</tbody></table>
-    </body></html>"""
-
-
 @app.get("/ui/incidents/{incident_id}", response_class=HTMLResponse)
-async def ui_incident(incident_id: str) -> str:
-    inc = await engine.store.get_incident(incident_id)
-    if not inc:
-        raise HTTPException(status_code=404, detail="incident not found")
-    report_path = settings.reports_dir / incident_id / "report.json"
-    report = json.loads(report_path.read_text(encoding="utf-8")) if report_path.exists() else None
-    trace_path = settings.reports_dir / incident_id / "trace.json"
-    trace = json.loads(trace_path.read_text(encoding="utf-8")) if trace_path.exists() else None
-    return f"""<!doctype html><html><head><meta charset='utf-8'><title>{_esc(incident_id)}</title>
-    <style>body{{font-family:system-ui,Arial,sans-serif;max-width:1200px;margin:2rem auto;padding:0 1rem}} pre{{white-space:pre-wrap;background:#f6f8fa;padding:1rem;border-radius:8px;overflow:auto}} .grid{{display:grid;grid-template-columns:1fr 1fr;gap:1rem}} .card{{border:1px solid #ddd;border-radius:8px;padding:1rem}} a{{color:#0b5fff}}</style>
-    </head><body>
-    <p><a href='/'>Back</a></p>
-    <h1>Incident {_esc(incident_id)}</h1>
-    <div class='grid'>
-      <div class='card'><h2>Incident</h2><pre>{_esc(json.dumps(inc, indent=2, default=str))}</pre></div>
-      <div class='card'><h2>Links</h2>
-        <ul>
-          <li><a href='/incidents/{_esc(incident_id)}/report'>report.json</a></li>
-          <li><a href='/incidents/{_esc(incident_id)}/trace'>trace.json</a></li>
-          <li><a href='/incidents/{_esc(incident_id)}/audit'>audit</a></li>
-        </ul>
-      </div>
-    </div>
-    <h2>Diagnosis Report</h2>
-    <pre>{_esc(json.dumps(report, indent=2, default=str) if report else 'No report yet.')}</pre>
-    <h2>Reasoning Trace</h2>
-    <pre>{_esc(json.dumps(trace, indent=2, default=str) if trace else 'No trace yet.')}</pre>
-    </body></html>"""
+async def ui_index(incident_id: str | None = None) -> FileResponse:
+    path = STATIC_DIR / "index.html"
+    if not path.exists():
+        raise HTTPException(status_code=500, detail="UI assets missing")
+    return FileResponse(path, media_type="text/html")
 
 
 def _esc(s: str) -> str:

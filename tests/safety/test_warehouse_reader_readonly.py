@@ -1,7 +1,5 @@
-import os
 
 from fastapi.testclient import TestClient
-
 from warehouse_reader.main import app
 
 

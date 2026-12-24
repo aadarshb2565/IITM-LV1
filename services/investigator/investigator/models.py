@@ -1,14 +1,14 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import Enum
-from typing import Any, Literal, Optional
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
 
 def utc_now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 class Verdict(str, Enum):
@@ -53,11 +53,11 @@ class AlertSignal(BaseModel):
     source: str = "alertmanager"
     fingerprint: str
     status: str = "firing"
-    starts_at: Optional[datetime] = None
-    ends_at: Optional[datetime] = None
+    starts_at: datetime | None = None
+    ends_at: datetime | None = None
     labels: dict[str, str] = Field(default_factory=dict)
     annotations: dict[str, str] = Field(default_factory=dict)
-    generator_url: Optional[str] = None
+    generator_url: str | None = None
     received_at: datetime = Field(default_factory=utc_now)
 
 
@@ -76,9 +76,9 @@ class Incident(BaseModel):
     alerts: list[AlertSignal] = Field(default_factory=list)
     created_at: datetime = Field(default_factory=utc_now)
     updated_at: datetime = Field(default_factory=utc_now)
-    first_seen_at: Optional[datetime] = None
-    last_seen_at: Optional[datetime] = None
-    resolved_at: Optional[datetime] = None
+    first_seen_at: datetime | None = None
+    last_seen_at: datetime | None = None
+    resolved_at: datetime | None = None
     symptom_summary: str = ""
 
 
@@ -110,7 +110,7 @@ class CheckSpec(BaseModel):
     ]
     params: dict[str, Any] = Field(default_factory=dict)
     purpose: str = ""
-    expected: Optional[Literal["support", "refute", "either"]] = "either"
+    expected: Literal["support", "refute", "either"] | None = "either"
 
 
 class CheckResult(BaseModel):
@@ -126,7 +126,7 @@ class CheckResult(BaseModel):
     value: Any = None
     summary: str
     evidence_ids: list[str] = Field(default_factory=list)
-    error: Optional[str] = None
+    error: str | None = None
 
 
 class Hypothesis(BaseModel):
@@ -135,19 +135,19 @@ class Hypothesis(BaseModel):
     failure_domain: FailureDomain
     mechanism: str
     causal_chain: list[str] = Field(default_factory=list)
-    disconfirming_check: Optional[str] = None
+    disconfirming_check: str | None = None
     checks: list[CheckSpec] = Field(default_factory=list)
     prior: float = 0.0
     source: Literal["llm", "system"] = "llm"
     score: float = 0.0
     confidence: float = 0.0
     rejected: bool = False
-    rejection_reason: Optional[str] = None
+    rejection_reason: str | None = None
     evidence_ids: list[str] = Field(default_factory=list)
 
 
 class TimelineEvent(BaseModel):
-    timestamp: Optional[datetime] = None
+    timestamp: datetime | None = None
     source: str
     event: str
     evidence_ids: list[str] = Field(default_factory=list)
@@ -173,7 +173,7 @@ class DiagnosisReport(BaseModel):
     symptom_summary: str
     timeline: list[TimelineEvent] = Field(default_factory=list)
     hypotheses: list[Hypothesis] = Field(default_factory=list)
-    top_hypothesis_id: Optional[str] = None
+    top_hypothesis_id: str | None = None
     confidence: float = 0.0
     confidence_label: str = "uncalibrated evidence score"
     confidence_explanation: str = ""
@@ -202,7 +202,7 @@ class ToolCallRecord(BaseModel):
     tool: str
     args: dict[str, Any] = Field(default_factory=dict)
     result_summary: str = ""
-    error: Optional[str] = None
+    error: str | None = None
     duration_ms: int = 0
 
 
@@ -216,24 +216,24 @@ class LLMCallRecord(BaseModel):
     prompt_hash: str
     temperature: float
     max_tokens: int
-    input_tokens: Optional[int] = None
-    output_tokens: Optional[int] = None
+    input_tokens: int | None = None
+    output_tokens: int | None = None
     latency_ms: int = 0
     status: str = "ok"
-    error: Optional[str] = None
+    error: str | None = None
 
 
 class IncidentRun(BaseModel):
     run_id: str
     incident_id: str
     started_at: datetime = Field(default_factory=utc_now)
-    completed_at: Optional[datetime] = None
+    completed_at: datetime | None = None
     status: str = "running"
-    model: Optional[str] = None
+    model: str | None = None
     prompt_versions: dict[str, str] = Field(default_factory=dict)
     sampling: dict[str, Any] = Field(default_factory=dict)
     config_versions: dict[str, Any] = Field(default_factory=dict)
     tool_calls: list[ToolCallRecord] = Field(default_factory=list)
     llm_calls: list[LLMCallRecord] = Field(default_factory=list)
     decision_trace: list[dict[str, Any]] = Field(default_factory=list)
-    error: Optional[str] = None
+    error: str | None = None

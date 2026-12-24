@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+from typing import Any
 
 from investigator.checks.base import CheckContext, evidence_id, make_result
 from investigator.models import CheckResultStatus, CheckSpec, EvidenceItem
@@ -53,6 +54,10 @@ class TaskRunHistoryCheck:
             return make_result(check_id=_cid(hypothesis_id, spec), hypothesis_id=hypothesis_id, check_type=self.check_type,
                                status=CheckResultStatus.SUPPORTS, source_kind=self.source_kind, weight_name="task_failure",
                                weight_value=0.5, query=ev.query, value=ev.value, summary=ev.summary, evidence_ids=[ev.evidence_id]), [ev]
+        if states.get("running") or states.get("queued"):
+            return make_result(check_id=_cid(hypothesis_id, spec), hypothesis_id=hypothesis_id, check_type=self.check_type,
+                               status=CheckResultStatus.UNAVAILABLE, source_kind=self.source_kind, weight_name="task_failure",
+                               weight_value=0.0, query=ev.query, value=ev.value, summary=ev.summary + " Run still in progress.", evidence_ids=[ev.evidence_id]), [ev]
         if runs:
             return make_result(check_id=_cid(hypothesis_id, spec), hypothesis_id=hypothesis_id, check_type=self.check_type,
                                status=CheckResultStatus.REFUTES, source_kind=self.source_kind, weight_name="weak_refute", weight_value=-0.25,
@@ -67,7 +72,7 @@ def _parse_dt(value: Any) -> datetime | None:
         return None
     try:
         dt = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-        return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+        return dt if dt.tzinfo else dt.replace(tzinfo=UTC)
     except Exception:
         return None
 

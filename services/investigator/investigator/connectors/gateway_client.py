@@ -82,9 +82,12 @@ class GatewayClient:
 
     async def change_log(self, since: str | None = None, until: str | None = None, component: str | None = None, limit: int = 100) -> dict[str, Any]:
         params: dict[str, Any] = {"limit": limit}
-        if since: params["since"] = since
-        if until: params["until"] = until
-        if component: params["component"] = component
+        if since:
+            params["since"] = since
+        if until:
+            params["until"] = until
+        if component:
+            params["component"] = component
         return await self._call("change_log.list", "GET", "/change-log/changes", params=params)
 
     async def warehouse_query(self, template: str, params: dict[str, Any]) -> dict[str, Any]:

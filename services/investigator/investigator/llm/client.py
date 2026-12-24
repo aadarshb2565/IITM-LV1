@@ -1,12 +1,11 @@
 from __future__ import annotations
 
-import json
 import time
 from typing import Any
 
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel
 
-from investigator.llm.provider import LLMProvider, extract_json, get_provider, prompt_hash
+from investigator.llm.provider import LLMProvider, extract_json, prompt_hash
 from investigator.models import CheckSpec, FailureDomain, Hypothesis, LLMCallRecord
 
 
@@ -52,7 +51,7 @@ class LLMClient:
     def _load_prompt(self, name: str) -> tuple[str, str]:
         version = self.prompt_versions.get(name, "v1")
         path = f"{self.prompts_dir}/{name}_{version}.txt"
-        with open(path, "r", encoding="utf-8") as f:
+        with open(path, encoding="utf-8") as f:
             return f.read(), version
 
     async def propose(self, *, context: str, purpose: str = "propose_hypotheses") -> tuple[list[Hypothesis], LLMCallRecord, dict[str, Any]]:
