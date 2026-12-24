@@ -1,0 +1,72 @@
+groups:
+  - name: data-platform
+    rules:
+      - alert: PipelineTaskFailed
+        expr: increase(airflow_task_failures_total[2m]) > 0
+        for: 30s
+        labels:
+          severity: high
+          service: airflow-scheduler
+        annotations:
+          summary: "Airflow task failures detected"
+          description: "One or more Airflow task failures occurred in the last 15 minutes."
+
+      - alert: PipelineFreshnessBreach
+        expr: pipeline_mart_freshness_minutes{table=~"marts\\..+"} > 60
+        for: 2m
+        labels:
+          severity: high
+          service: dbt_runner
+        annotations:
+          summary: "Mart freshness breach"
+          description: "{{ $labels.table }} has not been updated within expected freshness window."
+
+      - alert: PipelineFreshnessWarning
+        expr: pipeline_mart_freshness_minutes{table=~"marts\\..+"} > 65
+        for: 0s
+        labels:
+          severity: low
+          service: serving_api
+        annotations:
+          summary: "Transient mart freshness above soft threshold"
+          description: "A mart table briefly exceeded the soft freshness warning threshold."
+
+      - alert: DataQualityNullSpike
+        expr: pipeline_null_rate > 0.05
+        for: 5m
+        labels:
+          severity: medium
+          service: dbt_runner
+        annotations:
+          summary: "Data quality null-rate spike"
+          description: "Null rate exceeded threshold for a monitored field."
+
+      - alert: ChangeLogDown
+        expr: up{job="change-log"} == 0
+        for: 2m
+        labels:
+          severity: medium
+          service: change-log
+        annotations:
+          summary: "Change log down"
+          description: "Change log service is unreachable."
+
+      - alert: ServingAPIDown
+        expr: up{job="serving-api"} == 0
+        for: 2m
+        labels:
+          severity: high
+          service: serving-api
+        annotations:
+          summary: "Serving API is down"
+          description: "Serving API is unreachable."
+
+      - alert: WarehouseDown
+        expr: pg_up == 0
+        for: 1m
+        labels:
+          severity: critical
+          service: postgres-warehouse
+        annotations:
+          summary: "Warehouse database is down"
+          description: "Postgres exporter reports pg_up == 0."

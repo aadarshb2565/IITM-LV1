@@ -1,0 +1,13 @@
+mappings:
+  - match: "airflow.ti_failures"
+    name: "airflow_task_failures_total"
+    match_metric_type: counter
+  - match: "airflow.ti_successes"
+    name: "airflow_task_successes_total"
+    match_metric_type: counter
+  - match: "airflow.scheduler_heartbeat"
+    name: "airflow_scheduler_heartbeat"
+    match_metric_type: counter
+  - match: "airflow.dagbag_size"
+    name: "airflow_dagbag_size"
+    match_metric_type: gauge

@@ -1,0 +1,12 @@
+demo_platform:
+  target: dev
+  outputs:
+    dev:
+      type: postgres
+      host: postgres
+      user: warehouse
+      password: warehouse_local_dev
+      port: 5432
+      dbname: warehouse
+      schema: public
+      threads: 2

@@ -1,0 +1,15 @@
+global:
+  resolve_timeout: 10s
+
+route:
+  receiver: investigator
+  group_by: ['alertname', 'service', 'table', 'dag_id']
+  group_wait: 5s
+  group_interval: 10s
+  repeat_interval: 30m
+
+receivers:
+  - name: investigator
+    webhook_configs:
+      - url: http://investigator:8088/webhook/alertmanager
+        send_resolved: true

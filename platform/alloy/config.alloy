@@ -1,0 +1,49 @@
+discovery.docker "containers" {
+  host             = "unix:///var/run/docker.sock"
+  refresh_interval = "15s"
+}
+
+discovery.relabel "services" {
+  targets = discovery.docker.containers.targets
+
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+    target_label  = "service"
+  }
+}
+
+loki.source.docker "default" {
+  host       = "unix:///var/run/docker.sock"
+  targets    = discovery.relabel.services.output
+  forward_to = [loki.process.labels.receiver]
+}
+
+// Airflow task logs are written to files (not container stdout); ship them too
+// so transformation/operator errors are searchable by service=airflow-scheduler.
+local.file_match "airflow_tasks" {
+  path_targets = [{
+    __path__ = "/var/log/airflow/**/*.log",
+    service  = "airflow-scheduler",
+    source   = "airflow_task_file",
+  }]
+}
+
+loki.source.file "airflow_tasks" {
+  targets    = local.file_match.airflow_tasks.targets
+  forward_to = [loki.process.labels.receiver]
+}
+
+loki.process "labels" {
+  stage.static_labels {
+    values = {
+      platform = "incident-intel",
+    }
+  }
+  forward_to = [loki.write.local.receiver]
+}
+
+loki.write "local" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}
