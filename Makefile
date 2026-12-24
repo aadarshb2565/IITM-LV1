@@ -11,6 +11,7 @@ else
 endif
 
 DC := $(COMPOSE) $(COMPOSE_FILES) --env-file $(ENV_FILE)
+export DC
 
 .PHONY: help setup up down demo reset inject lint test test-unit test-e2e test-safety eval ui logs clean
 
