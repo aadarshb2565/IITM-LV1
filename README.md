@@ -1,17 +1,18 @@
 # Incident Intelligence (Level 1)
 
-A read-only, agentic **Incident Intelligence** framework for a data platform. It detects incidents, investigates using a dependency/lineage graph, tests falsifiable hypotheses with real tool calls, and produces an evidence-backed diagnosis report with a deterministic confidence score.
+A read-only, agentic **Incident Intelligence** framework for a demo data platform. It detects incidents, investigates using a dependency/lineage graph, tests falsifiable hypotheses with real tool calls, and produces an evidence-backed diagnosis report with a deterministic confidence score.
 
-> **Advisor only.** The agent never changes code, configuration, or infrastructure. It has no Docker socket, no shell/SSH, and no write credentials.
+> **Advisor only — Level 1 (Observe → Detect → Diagnose).** The agent never changes code, configuration, or infrastructure. It has no Docker socket, no shell/SSH, no direct credentials, and produces **no remediation recommendations, approval packages, or approval workflow**.
 
 ## What makes this different
 
-1. **Hypotheses over a graph, not free-form log chat.** The investigator builds a time-bounded snapshot around the symptom’s neighborhood in a dependency/lineage graph (`config/topology.yaml`), then proposes and tests hypotheses.
-2. **Deterministic confidence.** Code computes confidence from check outcomes (`SUPPORTS`/`REFUTES`/`UNAVAILABLE`) using versioned weights in `config/scoring.yaml`. The LLM cannot set confidence.
-3. **Can answer INCONCLUSIVE.** If evidence is weak/conflicting, the top hypothesis loses to `UNKNOWN`, or confidence is below threshold, the report says `INCONCLUSIVE` and lists missing evidence.
-4. **Benchmarked against baselines.** The evaluation harness compares the full agent to simpler baselines (logs-in-prompt, retrieval+one-prompt) on injected faults (see `evaluation/`).
+1. **Hypotheses over a graph, not free-form log chat.** The investigator builds a baseline-bounded snapshot around the symptom's neighbourhood in a dependency/lineage graph (`config/topology.yaml`), then proposes and tests hypotheses.
+2. **Deterministic confidence.** Code computes confidence from check outcomes (`SUPPORTS`/`REFUTES`/`UNAVAILABLE`) using versioned weights in `config/scoring.yaml` (v2, `softmax_temperature: 0.35`). The LLM cannot set confidence.
+3. **Can answer INCONCLUSIVE.** If confidence is below threshold, `UNKNOWN` wins, or the margin/score is too low, the report says `INCONCLUSIVE` and lists missing evidence.
+4. **False-alarm detection.** Transient soft-severity alerts with no hard failure signature are classified `FALSE_ALARM` in Detect, before hypothesis scoring.
+5. **Benchmarked against baselines.** `evaluation/` compares the full agent to simpler baselines (logs-in-prompt, retrieval+one-prompt) on tuning and held-out injected faults.
 
-This is intentionally different from “LLM + observability query chat” (e.g. log summarizers). The LLM proposes hypotheses/check parameters; code executes checks and scores evidence.
+This is intentionally different from "LLM + observability query chat". The LLM proposes hypotheses and check parameters; code executes checks and scores evidence.
 
 ## Architecture
 
@@ -32,8 +33,8 @@ flowchart LR
   end
 
   AM -->|webhook| INV[Investigator\nread-only advisor]
-  subgraph Isolated[investigator_net - internal]
-    INV --> GW[Gateway\nallowlisted read-only APIs]
+  subgraph Isolated[investigator_net - internal, no masquerade]
+    INV -->|only egress| GW[Gateway\nallowlisted read-only APIs]
   end
   GW --> PROM
   GW --> LOKI
@@ -44,105 +45,115 @@ flowchart LR
   WR -->|read-only SQL| RAW
   WR --> MART
   INV --> STORE[(Incident Store\nSQLite)]
-  INV --> REP[Reports + Traces]
+  INV --> REP[Reports + Reasoning Traces]
 ```
 
 ## How it works (Level 1 pipeline)
 
 Plain Python state machine:
 
-1. **Intake** – dedupe Alertmanager alerts, group repeats, open one incident, handle resolved notices.
-2. **Detect** – verdict `REAL`/`FALSE_ALARM`/`UNCERTAIN`, multi-label failure domain, severity (rules), evidence.
-3. **Triage** – walk dependency/lineage graph from symptom; collect time-bounded snapshot (metrics, logs, task runs, schema, data stats/freshness, recent changes).
-4. **Hypothesise** – LLM proposes 3-6 candidates (component, mechanism, domain, causal chain, typed checks, disconfirming check). Data is delimited as untrusted.
-5. **Test** – code runs typed read-only checks. Each returns `SUPPORTS`/`REFUTES`/`UNAVAILABLE` with query/time range/value/evidence ID.
-6. **Refine** – bounded LLM refinement (more checks/rejections) within limits.
-7. **Diagnose** – deterministic scoring + timeline + causal chain + report. Can return `INCONCLUSIVE`.
+1. **Intake** – dedupe Alertmanager alerts by alert/service/table/dag context, group repeats into one incident, handle resolved notices (soft-severity resolutions trigger a final classification).
+2. **Detect** – verdict `REAL`/`FALSE_ALARM`/`UNCERTAIN`, multi-label failure domain, severity, live firing-alert and recent-task-failure signals.
+3. **Triage** – determine the last generic baseline-reset boundary, walk the dependency/lineage graph from the symptom, and collect a time-bounded snapshot via the gateway (alerts, log samples, Airflow runs, schema columns, freshness/stats, change-log entries). All historical checks are clipped to that boundary so earlier scenarios cannot contaminate evidence.
+4. **Hypothesise** – the LLM (or config-driven mock proposer) proposes 3–6 structured hypotheses (component, mechanism, domain, causal chain, disconfirming check, typed checks). Retrieved knowledge and observed data are delimited as untrusted; output is Pydantic-validated.
+5. **Test** – code runs typed read-only checks. Each returns `SUPPORTS`/`REFUTES`/`UNAVAILABLE` with query, time range, value, and evidence ID.
+6. **Refine** – bounded LLM refinement (additional checks/rejections) within configured limits.
+7. **Diagnose** – deterministic scoring + timeline + causal chain + report, or explicit `INCONCLUSIVE` with missing evidence.
 
 ## Confidence
 
-`score(h) = prior(h) + Σ_sources strongest_support + Σ_sources strongest_refute` (independent source buckets: metrics/logs/changes/data/topology/timing). Confidence is softmax over hypotheses including `UNKNOWN`. 
+`score(h) = prior(h) + Σ_sources strongest_support + Σ_sources strongest_refute` (independent source buckets: metrics/logs/changes/data/topology/timing). Confidence is softmax over hypotheses including `UNKNOWN` (`softmax_temperature: 0.35` in v2).
 
 Guardrails (configurable in `config/scoring.yaml`):
-- cap at 0.5 when <2 independent sources support top hypothesis
-- `INCONCLUSIVE` if UNKNOWN wins, score/margin too low, or confidence below threshold
+- fixed-score `UNKNOWN`, cap at 0.5 when <2 independent sources support the top hypothesis;
+- `INCONCLUSIVE` when UNKNOWN wins, top score < `0.55`, margin over UNKNOWN < `0.10`, or confidence < `0.45`.
 
-Reports label this as **“uncalibrated evidence score”** until calibrated on benchmark runs.
+Reports label confidence as **"uncalibrated evidence score"** until calibrated on benchmark runs.
 
 ## Read-only enforcement
 
-- Investigator runs on an **internal** Docker network (`investigator_net`), no public ports except the local UI bind.
-- No Docker socket, no shell/SSH, no system credentials mounted.
-- Investigator talks only to `gateway` (allowlisted endpoints). Gateway holds platform credentials.
-- Warehouse access goes through `warehouse-reader` with a **read-only Postgres role**, parameterized templates, `BEGIN READ ONLY`, statement timeout, row limit, and PII/secret masking.
-- Pipeline repo is mounted read-only.
-- Investigator writes only to its own SQLite incident store and report volume.
-- LLM calls (when enabled) are routed through gateway; investigator does not need direct internet/API key.
-- Every tool/LLM call is audited.
+- Investigator runs on `investigator_net`, an **internal** Docker bridge with IP masquerading disabled (`172.31.250.0/24`); only the local UI port is published. `scripts/netprobe.py` verifies at runtime that Prometheus, Postgres, source-api, and external DNS/HTTPS are unreachable while `gateway:8090` is allowed.
+- No Docker socket, no shell/SSH tools, no platform or LLM credentials mounted.
+- Gateway is the sole bridge: fail-closed allowlist of read operations and optional LLM completion via `/llm/complete`; credentials live in gateway only.
+- Warehouse access goes through `warehouse-reader` using a **read-only Postgres role**, parameterized allowlisted templates, `BEGIN READ ONLY`, statement timeout, row limit, and PII/secret masking.
+- Pipeline repo is mounted read-only (`scripts/init_pipeline_repo.sh` seeds realistic commits).
+- Investigator writes only to its own SQLite incident store and `reports/out` volume; every tool call and LLM call is audited.
 
 ## Quickstart
 
-Prereqs: Docker + Docker Compose + make. (Host Python not required.)
+Prereqs: Docker + Docker Compose + make. (Host Python is not required.)
 
 ```bash
 cp .env.example .env
 make demo
 ```
 
+`make demo` starts the stack, seeds the pipeline Git repo, waits for a healthy baseline, and injects a sample `dbt_sql_error` fault so a first report is ready immediately.
+
 ### LLM configuration (optional)
 
-Default is **no API key** (`LLM_PROVIDER=mock`). The investigator still runs real checks and deterministic scoring; the trace records mock/fallback LLM use.
+Default is **no API key** (`LLM_PROVIDER=mock`). The investigator still runs real checks and deterministic scoring; the trace records the mock config-driven proposer.
 
 To use a real model, set these in `.env` (credentials are used by `gateway`, not exposed to the investigator):
 
-- **OpenAI:** `LLM_PROVIDER=openai`, `LLM_MODEL=gpt-4o-mini` (or another allowed model), `OPENAI_API_KEY=...`
+- **OpenAI:** `LLM_PROVIDER=openai`, `LLM_MODEL=gpt-4o-mini`, `OPENAI_API_KEY=...`
 - **Gemini:** `LLM_PROVIDER=gemini`, `LLM_MODEL=gemini-1.5-flash`, `GEMINI_API_KEY=...`
-- **Ollama (local, no key):** `LLM_PROVIDER=ollama`, `LLM_MODEL=llama3.1:8b`, `OLLAMA_BASE_URL=http://host.docker.internal:11434` (or your Ollama host). Ensure Ollama is running and the model is pulled.
-- **Anthropic (optional):** `LLM_PROVIDER=anthropic`, `LLM_MODEL=claude-sonnet-4-5`, `ANTHROPIC_API_KEY=...`
+- **Ollama (local, no key):** `LLM_PROVIDER=ollama`, `LLM_MODEL=llama3.1:8b`, `OLLAMA_BASE_URL=http://host.docker.internal:11434`
+- **Anthropic (optional):** `LLM_PROVIDER=anthropic`, `LLM_MODEL=claude-sonnet-5-6`, `ANTHROPIC_API_KEY=...`
 
 Optional safety knobs: `ALLOWED_LLM_PROVIDERS`, `ALLOWED_LLM_MODELS` (comma-separated).
 
-Then open:
-- Investigator UI: http://localhost:8088/
-- Prometheus: http://localhost:9090/
-- Alertmanager: http://localhost:9093/
-- Grafana: http://localhost:3000/ (admin/admin)
-- Airflow: http://localhost:8080/ (admin/admin)
+Host ports (override in `.env`):
 
-### Inject a fault
+| Service | URL |
+|---|---|
+| Investigator UI | http://localhost:8088/ |
+| Prometheus | http://localhost:9090/ |
+| Alertmanager | http://localhost:9093/ |
+| Loki | http://localhost:3100/ |
+| Grafana | http://localhost:3000/ (admin/admin) |
+| Airflow | http://localhost:18080/ (admin/admin) |
+| Change log | http://localhost:8103/ |
+
+### Inject a fault / reset
 
 ```bash
 make inject SCENARIO=dbt_sql_error
-# wait for alert + investigation, then refresh UI
+make reset
 ```
 
-Available scenarios:
+List available scenarios:
 
 ```bash
 docker compose --profile tools run --rm injector python -m injector.cli list
 ```
 
-Scenarios include: pipeline failure/staleness, schema/contract drift, SQL/dbt error, source API outage, bad source data, warehouse lock/contention, storage unavailability (local GCP-like simulation), two false alarms, one red-herring case, and one ambiguous `INCONCLUSIVE` case.
+Scenarios cover pipeline failure/staleness, schema/contract drift, SQL/dbt error, source API outage, bad source data, warehouse lock/contention, storage unavailability (local GCP-like simulation), two false alarms, one red-herring case, and one ambiguous `INCONCLUSIVE` case.
 
-### Reset
+### Resource footprint
+
+Measured steady-state RSS of the full stack (22 containers) is ~2.2 GiB; allow **≥4 GiB RAM** for build/dbt peaks. For constrained machines, the lighter profile disables Grafana, Alloy, node-exporter, and statsd-exporter:
 
 ```bash
-make reset
+make demo PROFILE=lite
 ```
 
-## Demo walkthrough
+## Demo walkthrough and deliverables
 
-See [`docs/DEMO.md`](docs/DEMO.md). For a no-API-key demo, leave `ANTHROPIC_API_KEY` empty: the investigator uses a deterministic fallback hypothesis proposer and still runs real checks/scoring (trace labels fallback).
+See [`docs/DEMO.md`](docs/DEMO.md).
 
-## Diagnosis report
+- [`docs/DESIGN.md`](docs/DESIGN.md) — architecture, scoring, safety boundaries and limitations (≤4 pages).
+- [`docs/REASONING_TRACE.md`](docs/REASONING_TRACE.md) + [`docs/examples/`](docs/examples/) — annotated real reasoning traces (diagnosed, false alarm, inconclusive).
+- [`docs/diagnosis_report.schema.json`](docs/diagnosis_report.schema.json) — versioned JSON Schema for reports.
+- [`reports/eval/RESULTS.md`](reports/eval/RESULTS.md) — real benchmark results (once `make eval` is run).
+- [`reports/USAGE.md`](reports/USAGE.md) and [`reports/usage_report.json`](reports/usage_report.json) — usage declaration generated from the audit log by `make report`.
 
 Each incident produces:
 - `reports/out/<incident_id>/report.json` (schema-validated, versioned)
-- `reports/out/<incident_id>/report.md`
-- `reports/out/<incident_id>/report.html`
-- `reports/out/<incident_id>/trace.json` (hypotheses, tool calls, results, score changes, decisions)
+- `reports/out/<incident_id>/report.md`, `report.html`
+- `reports/out/<incident_id>/trace.json` (hypotheses, tool calls, LLM calls, score changes, decisions)
 
-UI shows verdict, severity, domain, timeline, causal chain, confidence, evidence (exact queries), rejected hypotheses, and gaps.
+The UI shows verdict, severity, domain, timeline, causal chain, confidence, evidence (exact queries), rejected hypotheses, and gaps.
 
 ## Add a connector / check / scenario
 
@@ -150,7 +161,7 @@ UI shows verdict, severity, domain, timeline, causal chain, confidence, evidence
 1. Add a class in `services/investigator/investigator/checks/` implementing `check_type`, `source_kind`, and `run(...)`.
 2. Register it in `checks/registry.py`.
 3. Add weight mapping in `config/scoring.yaml` if needed.
-4. Add unit test.
+4. Add a unit test.
 
 ### New connector / data source
 1. Add an allowlisted read-only endpoint in `services/gateway/gateway/main.py`.
@@ -159,63 +170,52 @@ UI shows verdict, severity, domain, timeline, causal chain, confidence, evidence
 
 ### New scenario
 1. Add a function in `services/injector/injector/cli.py` and register it in `SCENARIOS`.
-2. Ensure it emits realistic changes through change-log where appropriate.
-3. Add/extend evaluation scenario mapping in `evaluation/scenarios.yaml`.
+2. Emit realistic changes through the change-log where appropriate.
+3. Add/extend `evaluation/scenarios.yaml` (expected labels are harness-only and never seen by the investigator).
 
 ## Evaluation
 
-Run:
-
 ```bash
 make eval
+EVAL_REPEATS=2 make eval
 ```
 
-This resets baseline, injects scenarios, waits for reports, and compares baselines:
+Resets baseline, injects each scenario, waits for reports, and compares:
 - **A**: logs in one prompt (baseline)
 - **B**: retrieval + one prompt (baseline)
 - **C**: full agent (graph + typed checks + deterministic scoring)
 
-Metrics reported: detection accuracy, false-alarm rate, domain/component/mechanism accuracy, correct abstention (INCONCLUSIVE), confident-but-wrong rate, calibration buckets, time/cost (when LLM used). Results are written to `reports/eval/`.
+Metrics: verdict accuracy, false-alarm rate, domain/component accuracy, correct abstention (`INCONCLUSIVE`), confident-but-wrong rate, mean latency, and calibration buckets. Results are written to `reports/eval/summary.json` and `reports/eval/RESULTS.md`, including failures and separate held-out results.
 
-*Note:* LLM-dependent baselines require `ANTHROPIC_API_KEY`. The full agent can run in deterministic fallback mode without a key (reported as fallback in trace).
+*Note:* with `LLM_PROVIDER=mock`, A and B use a labelled deterministic offline stub; C uses the config-driven mock proposer plus real typed checks and deterministic scoring.
 
-## Tests
+## Tests and lint
 
 ```bash
 make test        # unit + safety (Dockerized)
-make test-e2e    # requires platform running
-make lint
+make test-e2e    # requires running platform; includes runtime network-isolation probe
+make lint        # ruff + mypy
+make report      # usage declaration from the audit log
 ```
 
-If Docker tool-image build is unavailable on your host, you can run the local fallback (creates a venv under `/tmp/opencode`):
+If the Docker tool-image build is unavailable on your host, run `make test-local` (creates a venv under `/tmp/opencode`).
 
-```bash
-make test-local
-```
-
-Safety tests verify read-only allowlists, identifier validation, prompt-injection delimiting, redaction, and that investigator code contains no scenario-name hardcoding.
+Safety tests verify read-only allowlists, identifier validation, prompt-injection delimiting, redaction, runtime network isolation, and that investigator code contains no scenario-name hardcoding.
 
 ## Limitations
 
-- GCP faults are **simulated locally** (fake-gcs, local failure injection). Real GCP logging/monitoring connectors are not implemented/tested; interfaces are designed so read-only roles can be added.
+- GCP faults are **simulated locally** (fake-gcs, toxiproxy, local failure injection). Real GCP logging/monitoring connectors are not implemented/tested; interfaces allow read-only roles to be added.
 - Confidence is an **uncalibrated evidence score** unless benchmark calibration is run.
-- The deterministic fallback LLM mode is for offline demos; real hypothesis quality depends on configured model.
-- Evaluation quality depends on scenario coverage; hidden judge scenarios should be added to the same harness.
-- This is Level 1 only: no remediation recommendations, no approval workflow.
+- The deterministic mock proposer is for offline demos; real hypothesis quality depends on the configured model.
+- Some checks are generic heuristics (baseline z-score, log pattern count) and may be insufficient for novel failures; `INCONCLUSIVE` is an expected outcome.
+- Level 1 only: no remediation recommendations, approval packages, or approval workflow.
 
 ## Related work
 
-- HolmesGPT / observability LLM agents: query observability data with LLMs. This project differs by graph-scoped hypothesis testing, deterministic scoring, and explicit INCONCLUSIVE behavior.
+- HolmesGPT / observability LLM agents: query observability data with LLMs. This project differs by graph-scoped, baseline-bounded hypothesis testing, deterministic scoring, and explicit `INCONCLUSIVE` behaviour.
 - SRE incident copilots/runbook bots: often recommendation-oriented; this system is diagnosis-only and read-only by construction.
 - Data observability tools (freshness/quality monitors): provide signals; this system correlates signals + changes + lineage + checks into a causal diagnosis.
 
 ## License
 
-No LICENSE file is added by this agent (per instructions). Recommendation: **Apache-2.0**.
-
-Why:
-- Permissive and common for platform/agent tooling; compatible with most dependencies used here (FastAPI/MIT, Pydantic/MIT, Prometheus/Apache-2.0, Loki/AGPLv3 is a runtime dependency not linked into source, Airflow/Apache-2.0, dbt-postgres/Apache-2.0).
-- Provides explicit patent grant.
-- Avoids copyleft obligations for downstream users.
-
-Before publishing, check dependency/image licenses and flag AGPL components (Grafana/Loki images are AGPLv3; they are used as unmodified containers). See `THIRD_PARTY.md`.
+No LICENSE file is added by this agent (per instructions). Recommendation: **Apache-2.0** — permissive, widely used for platform/agent tooling, with an explicit patent grant and compatible with the project's dependencies. Grafana and Loki images are AGPL-3.0 runtime dependencies; they are used as unmodified containers and flagged in [`THIRD_PARTY.md`](THIRD_PARTY.md).

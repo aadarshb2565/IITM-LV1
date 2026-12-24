@@ -1,0 +1,985 @@
+{
+  "schema_version": "1.0",
+  "incident_id": "inc_20261224170842_a9e1d8eb",
+  "generated_at": "2026-12-24T17:09:04.045607Z",
+  "status": "DIAGNOSED",
+  "verdict": "REAL",
+  "severity": "medium",
+  "failure_domains": [
+    "pipeline_failure"
+  ],
+  "title": "PipelineTaskFailed",
+  "symptom_summary": "alert=PipelineTaskFailed; service=airflow-scheduler; severity=high; summary=Airflow task failures detected; description=One or more Airflow task failures occurred in the last 15 minutes.",
+  "timeline": [
+    {
+      "timestamp": "2026-12-24T17:07:27.602648Z",
+      "source": "change",
+      "event": "Change: dbt_runner Adjusted staging order projection",
+      "evidence_ids": [
+        "ev_change_fb39db894117"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T17:07:27.602648Z",
+      "source": "change",
+      "event": "Change: dbt_runner Adjusted staging order projection",
+      "evidence_ids": [
+        "ev_change_44749d219726"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T17:07:27.602648Z",
+      "source": "change",
+      "event": "Change: dbt_runner Adjusted staging order projection",
+      "evidence_ids": [
+        "ev_change_88d4940104b6"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T17:07:27.602648Z",
+      "source": "change",
+      "event": "Change: dbt_runner Adjusted staging order projection",
+      "evidence_ids": [
+        "ev_change_aa7a8455bae0"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T17:07:27.602648Z",
+      "source": "change",
+      "event": "Change: dbt_runner Adjusted staging order projection",
+      "evidence_ids": [
+        "ev_change_4797435f26e8"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T17:08:37.966000Z",
+      "source": "alert",
+      "event": "Alert firing: PipelineTaskFailed",
+      "evidence_ids": []
+    }
+  ],
+  "hypotheses": [
+    {
+      "hypothesis_id": "H3",
+      "component": "dbt_runner",
+      "failure_domain": "sql_or_transformation_error",
+      "mechanism": "A transformation definition or SQL error prevented successful model execution.",
+      "causal_chain": [
+        "transformation defect",
+        "task or model failure",
+        "alert=PipelineTaskFailed; service=airflow-scheduler; severity=high; summary=Airflow task failures detected; description=One or more Airflow task failures occurr"
+      ],
+      "disconfirming_check": "Healthy dependency signals, no correlated changes, and passing data checks.",
+      "checks": [
+        {
+          "check_type": "log_pattern",
+          "params": {
+            "service": "airflow-scheduler",
+            "pattern": "error",
+            "window_minutes": 120
+          },
+          "purpose": "Test sql_or_transformation_error hypothesis",
+          "expected": "either"
+        },
+        {
+          "check_type": "task_run_history",
+          "params": {
+            "dag_id": "daily_pipeline"
+          },
+          "purpose": "Test sql_or_transformation_error hypothesis",
+          "expected": "either"
+        },
+        {
+          "check_type": "change_correlation",
+          "params": {
+            "component": "dbt_runner",
+            "window_minutes": 120
+          },
+          "purpose": "Test sql_or_transformation_error hypothesis",
+          "expected": "either"
+        },
+        {
+          "check_type": "code_diff_correlation",
+          "params": {
+            "window_minutes": 120
+          },
+          "purpose": "Test sql_or_transformation_error hypothesis",
+          "expected": "either"
+        }
+      ],
+      "prior": 0.0,
+      "source": "llm",
+      "score": 1.35,
+      "confidence": 0.594299,
+      "rejected": false,
+      "rejection_reason": null,
+      "evidence_ids": [
+        "ev_log_acea161f61c6",
+        "ev_task_04a009127274",
+        "ev_change_88d4940104b6",
+        "ev_codediff_51d20bca8e87"
+      ]
+    },
+    {
+      "hypothesis_id": "H1",
+      "component": "airflow_webserver",
+      "failure_domain": "pipeline_failure",
+      "mechanism": "Orchestration or scheduling stalled the pipeline, leaving downstream data unrefreshed.",
+      "causal_chain": [
+        "orchestration stall",
+        "downstream artifacts not refreshed",
+        "alert=PipelineTaskFailed; service=airflow-scheduler; severity=high; summary=Airflow task failures detected; description=One or more Airflow task failures occurr"
+      ],
+      "disconfirming_check": "Healthy dependency signals, no correlated changes, and passing data checks.",
+      "checks": [
+        {
+          "check_type": "task_run_history",
+          "params": {
+            "dag_id": "daily_pipeline"
+          },
+          "purpose": "Test pipeline_failure hypothesis",
+          "expected": "either"
+        },
+        {
+          "check_type": "change_correlation",
+          "params": {
+            "component": null,
+            "window_minutes": 120
+          },
+          "purpose": "Test pipeline_failure hypothesis",
+          "expected": "either"
+        },
+        {
+          "check_type": "code_diff_correlation",
+          "params": {
+            "window_minutes": 120
+          },
+          "purpose": "Test pipeline_failure hypothesis",
+          "expected": "either"
+        },
+        {
+          "check_type": "dependency_health",
+          "params": {
+            "component": "airflow_webserver"
+          },
+          "purpose": "Test pipeline_failure hypothesis",
+          "expected": "either"
+        }
+      ],
+      "prior": 0.0,
+      "source": "llm",
+      "score": 1.0,
+      "confidence": 0.218631,
+      "rejected": false,
+      "rejection_reason": null,
+      "evidence_ids": [
+        "ev_task_d8356cc2f8d3",
+        "ev_change_fb39db894117",
+        "ev_codediff_3022a0ff36f2"
+      ]
+    },
+    {
+      "hypothesis_id": "H4",
+      "component": "postgres_warehouse",
+      "failure_domain": "service_degradation_or_misconfiguration",
+      "mechanism": "A backing service or database dependency degraded or was misconfigured.",
+      "causal_chain": [
+        "dependency degradation",
+        "failed queries or requests",
+        "alert=PipelineTaskFailed; service=airflow-scheduler; severity=high; summary=Airflow task failures detected; description=One or more Airflow task failures occurr"
+      ],
+      "disconfirming_check": "Healthy dependency signals, no correlated changes, and passing data checks.",
+      "checks": [
+        {
+          "check_type": "dependency_health",
+          "params": {
+            "component": "postgres_warehouse"
+          },
+          "purpose": "Test service_degradation_or_misconfiguration hypothesis",
+          "expected": "either"
+        },
+        {
+          "check_type": "resource_saturation",
+          "params": {
+            "metric": "db_connections"
+          },
+          "purpose": "Test service_degradation_or_misconfiguration hypothesis",
+          "expected": "either"
+        },
+        {
+          "check_type": "log_pattern",
+          "params": {
+            "service": "postgres",
+            "pattern": "error",
+            "window_minutes": 120
+          },
+          "purpose": "Test service_degradation_or_misconfiguration hypothesis",
+          "expected": "either"
+        },
+        {
+          "check_type": "change_correlation",
+          "params": {
+            "component": null,
+            "window_minutes": 120
+          },
+          "purpose": "Test service_degradation_or_misconfiguration hypothesis",
+          "expected": "either"
+        }
+      ],
+      "prior": 0.0,
+      "source": "llm",
+      "score": 0.6,
+      "confidence": 0.069723,
+      "rejected": false,
+      "rejection_reason": null,
+      "evidence_ids": [
+        "ev_res_1afc0b92e054",
+        "ev_log_c9d512a6884e",
+        "ev_change_aa7a8455bae0"
+      ]
+    },
+    {
+      "hypothesis_id": "H2",
+      "component": "source_api",
+      "failure_domain": "schema_or_contract_change",
+      "mechanism": "An upstream schema or payload contract changed and broke a downstream expectation.",
+      "causal_chain": [
+        "upstream contract change",
+        "schema or column mismatch",
+        "alert=PipelineTaskFailed; service=airflow-scheduler; severity=high; summary=Airflow task failures detected; description=One or more Airflow task failures occurr"
+      ],
+      "disconfirming_check": "Healthy dependency signals, no correlated changes, and passing data checks.",
+      "checks": [
+        {
+          "check_type": "change_correlation",
+          "params": {
+            "component": null,
+            "window_minutes": 120
+          },
+          "purpose": "Test schema_or_contract_change hypothesis",
+          "expected": "either"
+        },
+        {
+          "check_type": "log_pattern",
+          "params": {
+            "service": "source-api",
+            "pattern": "error",
+            "window_minutes": 120
+          },
+          "purpose": "Test schema_or_contract_change hypothesis",
+          "expected": "either"
+        },
+        {
+          "check_type": "code_diff_correlation",
+          "params": {
+            "window_minutes": 120
+          },
+          "purpose": "Test schema_or_contract_change hypothesis",
+          "expected": "either"
+        },
+        {
+          "check_type": "dependency_health",
+          "params": {
+            "component": "source_api"
+          },
+          "purpose": "Test schema_or_contract_change hypothesis",
+          "expected": "either"
+        }
+      ],
+      "prior": 0.0,
+      "source": "llm",
+      "score": 0.5,
+      "confidence": 0.052395,
+      "rejected": false,
+      "rejection_reason": null,
+      "evidence_ids": [
+        "ev_change_44749d219726",
+        "ev_log_c4504c96fa72",
+        "ev_codediff_ef9f9140e695"
+      ]
+    },
+    {
+      "hypothesis_id": "H5",
+      "component": "source_api",
+      "failure_domain": "api_failure_rate_limit_or_dependency",
+      "mechanism": "An upstream API returned errors or rate limits and disrupted ingestion.",
+      "causal_chain": [
+        "upstream API errors",
+        "ingestion failure",
+        "alert=PipelineTaskFailed; service=airflow-scheduler; severity=high; summary=Airflow task failures detected; description=One or more Airflow task failures occurr"
+      ],
+      "disconfirming_check": "Healthy dependency signals, no correlated changes, and passing data checks.",
+      "checks": [
+        {
+          "check_type": "log_pattern",
+          "params": {
+            "service": "source-api",
+            "pattern": "error",
+            "window_minutes": 120
+          },
+          "purpose": "Test api_failure_rate_limit_or_dependency hypothesis",
+          "expected": "either"
+        },
+        {
+          "check_type": "dependency_health",
+          "params": {
+            "component": "source_api"
+          },
+          "purpose": "Test api_failure_rate_limit_or_dependency hypothesis",
+          "expected": "either"
+        },
+        {
+          "check_type": "change_correlation",
+          "params": {
+            "component": null,
+            "window_minutes": 120
+          },
+          "purpose": "Test api_failure_rate_limit_or_dependency hypothesis",
+          "expected": "either"
+        },
+        {
+          "check_type": "code_diff_correlation",
+          "params": {
+            "window_minutes": 120
+          },
+          "purpose": "Test api_failure_rate_limit_or_dependency hypothesis",
+          "expected": "either"
+        }
+      ],
+      "prior": 0.0,
+      "source": "llm",
+      "score": 0.5,
+      "confidence": 0.052395,
+      "rejected": false,
+      "rejection_reason": null,
+      "evidence_ids": [
+        "ev_log_d928ebf10ba1",
+        "ev_change_4797435f26e8",
+        "ev_codediff_3d0eab7883d5"
+      ]
+    },
+    {
+      "hypothesis_id": "H_UNKNOWN",
+      "component": "unknown",
+      "failure_domain": "other",
+      "mechanism": "Insufficient evidence to support a specific root cause.",
+      "causal_chain": [],
+      "disconfirming_check": null,
+      "checks": [],
+      "prior": 0.0,
+      "source": "system",
+      "score": 0.0,
+      "confidence": 0.012557,
+      "rejected": false,
+      "rejection_reason": null,
+      "evidence_ids": []
+    }
+  ],
+  "top_hypothesis_id": "H3",
+  "confidence": 0.594299,
+  "confidence_label": "uncalibrated evidence score",
+  "confidence_explanation": "Top=H3, margin_over_unknown=1.35, inconclusive=False. Score is a deterministic weighted sum over independent evidence sources; confidence is softmax over hypotheses including UNKNOWN.",
+  "causal_chain": [
+    {
+      "cause": "transformation defect",
+      "effect": "task or model failure",
+      "mechanism": "A transformation definition or SQL error prevented successful model execution.",
+      "evidence_ids": [
+        "ev_log_acea161f61c6",
+        "ev_task_04a009127274",
+        "ev_change_88d4940104b6",
+        "ev_codediff_51d20bca8e87"
+      ],
+      "confidence_note": "Supported by scored evidence; see evidence IDs."
+    },
+    {
+      "cause": "task or model failure",
+      "effect": "alert=PipelineTaskFailed; service=airflow-scheduler; severity=high; summary=Airflow task failures detected; description=One or more Airflow task failures occurr",
+      "mechanism": "A transformation definition or SQL error prevented successful model execution.",
+      "evidence_ids": [
+        "ev_log_acea161f61c6",
+        "ev_task_04a009127274",
+        "ev_change_88d4940104b6",
+        "ev_codediff_51d20bca8e87"
+      ],
+      "confidence_note": "Supported by scored evidence; see evidence IDs."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "ev_detect_inc_20261224170842_a9e1d8eb",
+      "source": "investigator",
+      "kind": "detection",
+      "query": "alert persistence + recent changes",
+      "time_range": {
+        "start": "2026-12-24T16:39:02.997918+00:00",
+        "end": "2026-12-24T17:09:02.997918+00:00"
+      },
+      "value": {
+        "firing_count": 1,
+        "resolved_count": 0,
+        "recent_changes": 10,
+        "alert": "PipelineTaskFailed"
+      },
+      "summary": "Detection: firing_count=1 resolved_count=0 recent_changes=10",
+      "redacted": true,
+      "collected_at": "2026-12-24T17:09:03.021323Z",
+      "metadata": {}
+    },
+    {
+      "evidence_id": "ev_detect_signals_inc_20261224170842_a9e1d8eb",
+      "source": "prometheus",
+      "kind": "detection_signals",
+      "query": "live firing alerts + orchestration task state",
+      "time_range": {
+        "start": "2026-12-24T16:39:02.997918+00:00",
+        "end": "2026-12-24T17:09:02.997918+00:00"
+      },
+      "value": {
+        "still_firing": true,
+        "active_alerts": [
+          {
+            "alertname": "PipelineTaskFailed",
+            "severity": "high"
+          }
+        ],
+        "failed_tasks": 1,
+        "hard_failure": true
+      },
+      "summary": "Detection signals: still_firing=True, failed_tasks=1, hard_failure=True",
+      "redacted": true,
+      "collected_at": "2026-12-24T17:09:03.148014Z",
+      "metadata": {}
+    },
+    {
+      "evidence_id": "ev_triage_inc_20261224170842_a9e1d8eb",
+      "source": "investigator",
+      "kind": "triage_snapshot",
+      "query": "topology+metrics+logs+tasks+schema+freshness+changes",
+      "time_range": {
+        "start": "2026-12-24T17:07:27.573639+00:00",
+        "end": "2026-12-24T17:09:03.170868+00:00"
+      },
+      "value": {
+        "seeds": [
+          "prometheus",
+          "landing_zone",
+          "airflow_webserver"
+        ],
+        "neighborhood_size": 13,
+        "log_services": [
+          "airflow_webserver"
+        ],
+        "changes": 2
+      },
+      "summary": "Triage snapshot: seeds=['prometheus', 'landing_zone', 'airflow_webserver'] neighborhood=13 changes=2",
+      "redacted": true,
+      "collected_at": "2026-12-24T17:09:03.358854Z",
+      "metadata": {}
+    },
+    {
+      "evidence_id": "ev_task_d8356cc2f8d3",
+      "source": "airflow",
+      "kind": "task_run_history",
+      "query": "airflow dag_runs daily_pipeline",
+      "time_range": {},
+      "value": {
+        "dag_id": "daily_pipeline",
+        "states": {
+          "failed": 1
+        },
+        "failed_runs": [
+          {
+            "dag_run_id": "manual__2026-12-24T17:07:27.788142+00:00",
+            "state": "failed",
+            "start_date": "2026-12-24T17:07:28.003663+00:00",
+            "end_date": "2026-12-24T17:08:44.226361+00:00"
+          }
+        ],
+        "total": 1
+      },
+      "summary": "Airflow daily_pipeline: 1 runs, states={'failed': 1}",
+      "redacted": true,
+      "collected_at": "2026-12-24T17:09:03.475068Z",
+      "metadata": {}
+    },
+    {
+      "evidence_id": "ev_change_fb39db894117",
+      "source": "change_log",
+      "kind": "change_correlation",
+      "query": "changes component=None since=2026-12-24T17:07:27.573639+00:00",
+      "time_range": {
+        "start": "2026-12-24T17:07:27.573639+00:00",
+        "end": "2026-12-24T17:09:03.479056+00:00",
+        "window_minutes": 1
+      },
+      "value": {
+        "count": 1,
+        "items": [
+          {
+            "timestamp": "2026-12-24T17:07:27.602648+00:00",
+            "source": "injector",
+            "component": "dbt_runner",
+            "change_type": "commit",
+            "summary": "Adjusted staging order projection",
+            "details": {
+              "file": "models/staging/stg_orders.sql",
+              "sha": "ba56fe89ab3e"
+            },
+            "actor": "operator-sim"
+          }
+        ]
+      },
+      "summary": "Found 1 recent changes for component=any in last 1m.",
+      "redacted": true,
+      "collected_at": "2026-12-24T17:09:03.502182Z",
+      "metadata": {}
+    },
+    {
+      "evidence_id": "ev_codediff_3022a0ff36f2",
+      "source": "code_repository",
+      "kind": "code_diff_correlation",
+      "query": "code-diff since=2026-12-24T17:07:27.573639+00:00",
+      "time_range": {
+        "start": "2026-12-24T17:07:27.573639+00:00",
+        "end": "2026-12-24T17:09:03.505714+00:00",
+        "window_minutes": 1
+      },
+      "value": {
+        "commit_count": 1,
+        "commits": [
+          {
+            "sha": "ba56fe89ab3e3d228842f8fd4a9bfecd2e885373",
+            "timestamp": "2026-12-24T17:07:27Z",
+            "message": "Adjust staging order projection",
+            "files": [
+              "dbt/models/staging/stg_orders.sql"
+            ],
+            "diff_excerpt": " dbt/models/staging/stg_orders.sql | 3 ++-\n 1 file changed, 2 insertions(+), 1 deletion(-)\n\ndiff --git a/dbt/models/staging/stg_orders.sql b/dbt/models/staging/stg_orders.sql\nindex a3da1ab..570497b 100644\n--- a/dbt/models/staging/stg_orders.sql\n+++ b/dbt/models/staging/stg_orders.sql\n@@ -7,3 +7,4 @@ select\n   event_ts,\n-  updated_at\n+  updated_at,\n+  nonexistent_column -- injected defect\n from raw.orders\n"
+          }
+        ]
+      },
+      "summary": "Found 1 code commits in the last 1m.",
+      "redacted": true,
+      "collected_at": "2026-12-24T17:09:03.525958Z",
+      "metadata": {}
+    },
+    {
+      "evidence_id": "ev_change_44749d219726",
+      "source": "change_log",
+      "kind": "change_correlation",
+      "query": "changes component=None since=2026-12-24T17:07:27.573639+00:00",
+      "time_range": {
+        "start": "2026-12-24T17:07:27.573639+00:00",
+        "end": "2026-12-24T17:09:03.528764+00:00",
+        "window_minutes": 1
+      },
+      "value": {
+        "count": 1,
+        "items": [
+          {
+            "timestamp": "2026-12-24T17:07:27.602648+00:00",
+            "source": "injector",
+            "component": "dbt_runner",
+            "change_type": "commit",
+            "summary": "Adjusted staging order projection",
+            "details": {
+              "file": "models/staging/stg_orders.sql",
+              "sha": "ba56fe89ab3e"
+            },
+            "actor": "operator-sim"
+          }
+        ]
+      },
+      "summary": "Found 1 recent changes for component=any in last 1m.",
+      "redacted": true,
+      "collected_at": "2026-12-24T17:09:03.562720Z",
+      "metadata": {}
+    },
+    {
+      "evidence_id": "ev_log_c4504c96fa72",
+      "source": "loki",
+      "kind": "log_pattern",
+      "query": "{service=\"source-api\"} |~ \"(?i)error\"",
+      "time_range": {
+        "start": "2026-12-24T17:07:27.573639+00:00",
+        "end": "2026-12-24T17:09:03.564943+00:00",
+        "window_minutes": 1
+      },
+      "value": {
+        "match_count": 0,
+        "samples": []
+      },
+      "summary": "No matching log lines found in window.",
+      "redacted": true,
+      "collected_at": "2026-12-24T17:09:03.594453Z",
+      "metadata": {}
+    },
+    {
+      "evidence_id": "ev_codediff_ef9f9140e695",
+      "source": "code_repository",
+      "kind": "code_diff_correlation",
+      "query": "code-diff since=2026-12-24T17:07:27.573639+00:00",
+      "time_range": {
+        "start": "2026-12-24T17:07:27.573639+00:00",
+        "end": "2026-12-24T17:09:03.597291+00:00",
+        "window_minutes": 1
+      },
+      "value": {
+        "commit_count": 1,
+        "commits": [
+          {
+            "sha": "ba56fe89ab3e3d228842f8fd4a9bfecd2e885373",
+            "timestamp": "2026-12-24T17:07:27Z",
+            "message": "Adjust staging order projection",
+            "files": [
+              "dbt/models/staging/stg_orders.sql"
+            ],
+            "diff_excerpt": " dbt/models/staging/stg_orders.sql | 3 ++-\n 1 file changed, 2 insertions(+), 1 deletion(-)\n\ndiff --git a/dbt/models/staging/stg_orders.sql b/dbt/models/staging/stg_orders.sql\nindex a3da1ab..570497b 100644\n--- a/dbt/models/staging/stg_orders.sql\n+++ b/dbt/models/staging/stg_orders.sql\n@@ -7,3 +7,4 @@ select\n   event_ts,\n-  updated_at\n+  updated_at,\n+  nonexistent_column -- injected defect\n from raw.orders\n"
+          }
+        ]
+      },
+      "summary": "Found 1 code commits in the last 1m.",
+      "redacted": true,
+      "collected_at": "2026-12-24T17:09:03.616326Z",
+      "metadata": {}
+    },
+    {
+      "evidence_id": "ev_log_acea161f61c6",
+      "source": "loki",
+      "kind": "log_pattern",
+      "query": "{service=\"airflow-scheduler\"} |~ \"(?i)error\"",
+      "time_range": {
+        "start": "2026-12-24T17:07:27.573639+00:00",
+        "end": "2026-12-24T17:09:03.619442+00:00",
+        "window_minutes": 1
+      },
+      "value": {
+        "match_count": 30,
+        "samples": [
+          "[2026-12-24T17:07:38.829+0000] {standard_task_runner.py:110} ERROR - Failed to execute job 62 for task dbt_run (Bash command failed. The command returned a non-zero exit code 1.; 941)",
+          "[2026-12-24T17:07:38.810+0000] {taskinstance.py:2905} ERROR - Task failed with exception",
+          "[2026-12-24T17:08:43.926+0000] {standard_task_runner.py:110} ERROR - Failed to execute job 63 for task dbt_run (Bash command failed. The command returned a non-zero exit code 1.; 1009)",
+          "[2026-12-24T17:08:43.898+0000] {taskinstance.py:2905} ERROR - Task failed with exception",
+          "\u001b[0m17:08:43.420338 [error] [MainThread]:   Database Error in model stg_orders (models/staging/stg_orders.sql)"
+        ]
+      },
+      "summary": "Found 30 log lines matching pattern in window.",
+      "redacted": true,
+      "collected_at": "2026-12-24T17:09:03.647052Z",
+      "metadata": {}
+    },
+    {
+      "evidence_id": "ev_task_04a009127274",
+      "source": "airflow",
+      "kind": "task_run_history",
+      "query": "airflow dag_runs daily_pipeline",
+      "time_range": {},
+      "value": {
+        "dag_id": "daily_pipeline",
+        "states": {
+          "failed": 1
+        },
+        "failed_runs": [
+          {
+            "dag_run_id": "manual__2026-12-24T17:07:27.788142+00:00",
+            "state": "failed",
+            "start_date": "2026-12-24T17:07:28.003663+00:00",
+            "end_date": "2026-12-24T17:08:44.226361+00:00"
+          }
+        ],
+        "total": 1
+      },
+      "summary": "Airflow daily_pipeline: 1 runs, states={'failed': 1}",
+      "redacted": true,
+      "collected_at": "2026-12-24T17:09:03.789546Z",
+      "metadata": {}
+    },
+    {
+      "evidence_id": "ev_change_88d4940104b6",
+      "source": "change_log",
+      "kind": "change_correlation",
+      "query": "changes component=dbt_runner since=2026-12-24T17:07:27.573639+00:00",
+      "time_range": {
+        "start": "2026-12-24T17:07:27.573639+00:00",
+        "end": "2026-12-24T17:09:03.792779+00:00",
+        "window_minutes": 1
+      },
+      "value": {
+        "count": 1,
+        "items": [
+          {
+            "timestamp": "2026-12-24T17:07:27.602648+00:00",
+            "source": "injector",
+            "component": "dbt_runner",
+            "change_type": "commit",
+            "summary": "Adjusted staging order projection",
+            "details": {
+              "file": "models/staging/stg_orders.sql",
+              "sha": "ba56fe89ab3e"
+            },
+            "actor": "operator-sim"
+          }
+        ]
+      },
+      "summary": "Found 1 recent changes for component=dbt_runner in last 1m.",
+      "redacted": true,
+      "collected_at": "2026-12-24T17:09:03.828421Z",
+      "metadata": {}
+    },
+    {
+      "evidence_id": "ev_codediff_51d20bca8e87",
+      "source": "code_repository",
+      "kind": "code_diff_correlation",
+      "query": "code-diff since=2026-12-24T17:07:27.573639+00:00",
+      "time_range": {
+        "start": "2026-12-24T17:07:27.573639+00:00",
+        "end": "2026-12-24T17:09:03.832289+00:00",
+        "window_minutes": 1
+      },
+      "value": {
+        "commit_count": 1,
+        "commits": [
+          {
+            "sha": "ba56fe89ab3e3d228842f8fd4a9bfecd2e885373",
+            "timestamp": "2026-12-24T17:07:27Z",
+            "message": "Adjust staging order projection",
+            "files": [
+              "dbt/models/staging/stg_orders.sql"
+            ],
+            "diff_excerpt": " dbt/models/staging/stg_orders.sql | 3 ++-\n 1 file changed, 2 insertions(+), 1 deletion(-)\n\ndiff --git a/dbt/models/staging/stg_orders.sql b/dbt/models/staging/stg_orders.sql\nindex a3da1ab..570497b 100644\n--- a/dbt/models/staging/stg_orders.sql\n+++ b/dbt/models/staging/stg_orders.sql\n@@ -7,3 +7,4 @@ select\n   event_ts,\n-  updated_at\n+  updated_at,\n+  nonexistent_column -- injected defect\n from raw.orders\n"
+          }
+        ]
+      },
+      "summary": "Found 1 code commits in the last 1m.",
+      "redacted": true,
+      "collected_at": "2026-12-24T17:09:03.855268Z",
+      "metadata": {}
+    },
+    {
+      "evidence_id": "ev_res_1afc0b92e054",
+      "source": "prometheus",
+      "kind": "resource_saturation",
+      "query": "sum(pg_stat_activity_count)",
+      "time_range": {},
+      "value": {
+        "metric": "db_connections",
+        "value": 1.0,
+        "threshold": 90.0
+      },
+      "summary": "Resource db_connections=1.0 threshold=90.0",
+      "redacted": true,
+      "collected_at": "2026-12-24T17:09:03.888280Z",
+      "metadata": {}
+    },
+    {
+      "evidence_id": "ev_log_c9d512a6884e",
+      "source": "loki",
+      "kind": "log_pattern",
+      "query": "{service=\"postgres\"} |~ \"(?i)error\"",
+      "time_range": {
+        "start": "2026-12-24T17:07:27.573639+00:00",
+        "end": "2026-12-24T17:09:03.890862+00:00",
+        "window_minutes": 1
+      },
+      "value": {
+        "match_count": 2,
+        "samples": [
+          "2026-12-24 17:08:43.295 UTC [1494] ERROR:  column \"nonexistent_column\" does not exist at character 326",
+          "2026-12-24 17:07:38.185 UTC [1383] ERROR:  column \"nonexistent_column\" does not exist at character 326"
+        ]
+      },
+      "summary": "Found 2 log lines matching pattern in window.",
+      "redacted": true,
+      "collected_at": "2026-12-24T17:09:03.922360Z",
+      "metadata": {}
+    },
+    {
+      "evidence_id": "ev_change_aa7a8455bae0",
+      "source": "change_log",
+      "kind": "change_correlation",
+      "query": "changes component=None since=2026-12-24T17:07:27.573639+00:00",
+      "time_range": {
+        "start": "2026-12-24T17:07:27.573639+00:00",
+        "end": "2026-12-24T17:09:03.924971+00:00",
+        "window_minutes": 1
+      },
+      "value": {
+        "count": 1,
+        "items": [
+          {
+            "timestamp": "2026-12-24T17:07:27.602648+00:00",
+            "source": "injector",
+            "component": "dbt_runner",
+            "change_type": "commit",
+            "summary": "Adjusted staging order projection",
+            "details": {
+              "file": "models/staging/stg_orders.sql",
+              "sha": "ba56fe89ab3e"
+            },
+            "actor": "operator-sim"
+          }
+        ]
+      },
+      "summary": "Found 1 recent changes for component=any in last 1m.",
+      "redacted": true,
+      "collected_at": "2026-12-24T17:09:03.952569Z",
+      "metadata": {}
+    },
+    {
+      "evidence_id": "ev_log_d928ebf10ba1",
+      "source": "loki",
+      "kind": "log_pattern",
+      "query": "{service=\"source-api\"} |~ \"(?i)error\"",
+      "time_range": {
+        "start": "2026-12-24T17:07:27.573639+00:00",
+        "end": "2026-12-24T17:09:03.954983+00:00",
+        "window_minutes": 1
+      },
+      "value": {
+        "match_count": 0,
+        "samples": []
+      },
+      "summary": "No matching log lines found in window.",
+      "redacted": true,
+      "collected_at": "2026-12-24T17:09:03.986625Z",
+      "metadata": {}
+    },
+    {
+      "evidence_id": "ev_change_4797435f26e8",
+      "source": "change_log",
+      "kind": "change_correlation",
+      "query": "changes component=None since=2026-12-24T17:07:27.573639+00:00",
+      "time_range": {
+        "start": "2026-12-24T17:07:27.573639+00:00",
+        "end": "2026-12-24T17:09:03.990616+00:00",
+        "window_minutes": 1
+      },
+      "value": {
+        "count": 1,
+        "items": [
+          {
+            "timestamp": "2026-12-24T17:07:27.602648+00:00",
+            "source": "injector",
+            "component": "dbt_runner",
+            "change_type": "commit",
+            "summary": "Adjusted staging order projection",
+            "details": {
+              "file": "models/staging/stg_orders.sql",
+              "sha": "ba56fe89ab3e"
+            },
+            "actor": "operator-sim"
+          }
+        ]
+      },
+      "summary": "Found 1 recent changes for component=any in last 1m.",
+      "redacted": true,
+      "collected_at": "2026-12-24T17:09:04.021030Z",
+      "metadata": {}
+    },
+    {
+      "evidence_id": "ev_codediff_3d0eab7883d5",
+      "source": "code_repository",
+      "kind": "code_diff_correlation",
+      "query": "code-diff since=2026-12-24T17:07:27.573639+00:00",
+      "time_range": {
+        "start": "2026-12-24T17:07:27.573639+00:00",
+        "end": "2026-12-24T17:09:04.024380+00:00",
+        "window_minutes": 1
+      },
+      "value": {
+        "commit_count": 1,
+        "commits": [
+          {
+            "sha": "ba56fe89ab3e3d228842f8fd4a9bfecd2e885373",
+            "timestamp": "2026-12-24T17:07:27Z",
+            "message": "Adjust staging order projection",
+            "files": [
+              "dbt/models/staging/stg_orders.sql"
+            ],
+            "diff_excerpt": " dbt/models/staging/stg_orders.sql | 3 ++-\n 1 file changed, 2 insertions(+), 1 deletion(-)\n\ndiff --git a/dbt/models/staging/stg_orders.sql b/dbt/models/staging/stg_orders.sql\nindex a3da1ab..570497b 100644\n--- a/dbt/models/staging/stg_orders.sql\n+++ b/dbt/models/staging/stg_orders.sql\n@@ -7,3 +7,4 @@ select\n   event_ts,\n-  updated_at\n+  updated_at,\n+  nonexistent_column -- injected defect\n from raw.orders\n"
+          }
+        ]
+      },
+      "summary": "Found 1 code commits in the last 1m.",
+      "redacted": true,
+      "collected_at": "2026-12-24T17:09:04.041688Z",
+      "metadata": {}
+    }
+  ],
+  "rejected_hypotheses": [
+    {
+      "hypothesis_id": "H1",
+      "component": "airflow_webserver",
+      "mechanism": "Orchestration or scheduling stalled the pipeline, leaving downstream data unrefreshed.",
+      "score": 1.0,
+      "confidence": 0.218631,
+      "reason": "Lower evidence score than top hypothesis"
+    },
+    {
+      "hypothesis_id": "H4",
+      "component": "postgres_warehouse",
+      "mechanism": "A backing service or database dependency degraded or was misconfigured.",
+      "score": 0.6,
+      "confidence": 0.069723,
+      "reason": "Lower evidence score than top hypothesis"
+    },
+    {
+      "hypothesis_id": "H2",
+      "component": "source_api",
+      "mechanism": "An upstream schema or payload contract changed and broke a downstream expectation.",
+      "score": 0.5,
+      "confidence": 0.052395,
+      "reason": "Lower evidence score than top hypothesis"
+    },
+    {
+      "hypothesis_id": "H5",
+      "component": "source_api",
+      "mechanism": "An upstream API returned errors or rate limits and disrupted ingestion.",
+      "score": 0.5,
+      "confidence": 0.052395,
+      "reason": "Lower evidence score than top hypothesis"
+    }
+  ],
+  "missing_evidence": [
+    "No usable metrics evidence collected.",
+    "No usable data evidence collected.",
+    "Check unavailable: dependency_health (Unknown component kind)"
+  ],
+  "recommended_next_checks": [
+    "Collect read-only evidence for: No usable metrics evidence collected.",
+    "Collect read-only evidence for: No usable data evidence collected.",
+    "Collect read-only evidence for: Check unavailable: dependency_health (Unknown component kind)"
+  ],
+  "limits": {
+    "max_hypotheses": 6,
+    "max_checks_per_hypothesis": 4,
+    "max_refinement_rounds": 2,
+    "max_tool_calls": 40,
+    "max_llm_calls": 8,
+    "max_wall_clock_seconds": 180,
+    "max_tokens_per_llm_call": 2000
+  },
+  "run_metadata": {
+    "run_id": "run_fb04710c8450",
+    "model": "mock-deterministic",
+    "prompt_versions": {
+      "propose_hypotheses": "v1",
+      "refine_hypotheses": "v1",
+      "summarize_report": "v1"
+    },
+    "sampling": {
+      "temperature": 0.0,
+      "max_tokens": 2000,
+      "seed": null
+    },
+    "config_versions": {
+      "scoring": 2,
+      "domains": 10
+    },
+    "tool_call_count": 24,
+    "llm_call_count": 1,
+    "started_at": "2026-12-24T17:09:02.995471+00:00",
+    "completed_at": null
+  }
+}

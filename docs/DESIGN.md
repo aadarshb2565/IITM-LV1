@@ -1,101 +1,90 @@
-# Design (Level 1)
+# Design (Level 1 — Observe → Detect → Diagnose)
 
-## 1. Architecture
+## 1. Scope and architecture
 
-This project implements a read-only Incident Intelligence agent for a demo data platform. The agent is an **advisor**: it detects, investigates, and diagnoses incidents with evidence and confidence; it never mutates code, config, or infrastructure.
+This is a read-only Incident Intelligence **advisor** for a demo data platform. It detects incidents, investigates with a dependency/lineage graph, tests falsifiable hypotheses via real read-only tool calls, and emits an evidence-backed diagnosis or an explicit `INCONCLUSIVE`. It **never** mutates code, config, or infrastructure and produces **no remediation recommendations, approval packages, or approval workflow** (Level 1 only).
 
 ### Components
 
-- **Demo data platform (Docker Compose)**
-  - `source-api`: mock upstream API (orders/customers) with controllable fault modes.
-  - `fake-gcs-server`: local object-storage landing zone (GCP-like simulation).
+- **Demo data platform (Docker Compose, `platform/` network)**
+  - `source-api`: mock upstream orders/customers API with controllable fault modes.
+  - `fake-gcs-server` + `toxiproxy`: local object-storage landing zone and network fault simulation (GCP-like, not real GCP).
   - `postgres`: warehouse (`raw`, `staging`, `marts`, `ops` schemas).
-  - `airflow-*`: orchestrates ingestion + dbt run (`daily_pipeline`).
-  - `dbt`: transforms raw -> staging -> marts.
-  - `serving-api`: reads marts for downstream impact simulation.
-  - `prometheus` + `alertmanager` + exporters + `metrics-exporter`: metrics/alerts.
-  - `loki` + `alloy`: logs.
+  - `airflow-*` + `dbt`: `daily_pipeline` ingestion and transformation.
+  - `serving-api`: downstream mart consumer for impact simulation.
+  - `prometheus` + `alertmanager` + exporters + `metrics-exporter`: metrics and alerts.
+  - `loki` + `alloy`: log aggregation; Alloy ships Airflow task logs.
   - `grafana`: observability UI.
-  - `change-log`: append-only change/deploy/config event store (simulated deploy/git metadata).
-  - `toxiproxy`: local fault injection for dependency/network simulation.
-
-- **Investigator (advisor)**
-  - FastAPI service (`investigator`) receives Alertmanager webhooks.
-  - Plain Python state machine pipeline: **Intake -> Detect -> Triage -> Hypothesise -> Test -> Refine -> Diagnose**.
-  - Stores incidents/runs/audit/evidence in its own SQLite DB (`/data/incidents.db`).
-  - Writes versioned diagnosis reports (`report.json`, `report.md`, `report.html`) and reasoning traces (`trace.json`).
-
+  - `change-log`: append-only change/deploy/config event store.
+- **Investigator (`services/investigator/`, advisor)**
+  - FastAPI service receiving Alertmanager webhooks and serving a small read-only UI.
+  - Plain Python state machine: **Intake → Detect → Triage → Hypothesise → Test → Refine → Diagnose**.
+  - Own SQLite incident store (`/data/incidents.db`): incidents, runs, evidence, and append-only audit log.
+  - Writes versioned `report.json`, `report.md`, `report.html`, `trace.json` to `reports/out/<incident_id>/`.
 - **Read-only enforcement boundary**
-  - `gateway`: allowlisted read-only API facade. Holds credentials for Prometheus/Loki/Airflow/warehouse-reader/change-log/storage listing and optional LLM API key. Investigator can only call gateway endpoints.
-  - `warehouse-reader`: read-only DB role, parameterized SQL templates only, `BEGIN READ ONLY` + statement timeout + row limits + masking.
-  - Pipeline repo mounted read-only into investigator.
+  - `gateway` (`services/gateway/`): fail-closed allowlist of read operations plus `/llm/complete` for optional LLM providers (`mock`, `openai`, `gemini`, `ollama`, `anthropic`). Holds all platform/LLM credentials.
+  - `warehouse-reader` (`services/warehouse_reader/`): read-only Postgres role, allowlisted parameterized templates, identifier validation, `BEGIN READ ONLY`, statement timeout, row limit, PII/secret masking.
+  - `platform/pipeline_repo` mounted read-only for code-diff evidence; seeded with realistic commits by `scripts/init_pipeline_repo.sh`.
 
 ### Network isolation
 
-- `investigator_net` is an **internal** Docker network. Investigator is attached only to this network.
-- Gateway/warehouse-reader bridge `investigator_net` and `platform` network.
-- Investigator has no Docker socket mount, no shell/SSH tools, no host credentials, and no direct DB credentials.
+`investigator_net` is an internal Docker bridge (`172.31.250.0/24`, `enable_ip_masquerade: "false"`). The investigator is attached **only** to this network; the gateway is the sole bridge to `platform`. No Docker socket, shell/SSH, platform credentials, or LLM keys are mounted in the investigator. `scripts/netprobe.py` (run by `make test-e2e`) proves at runtime that Prometheus, Postgres, source-api, and external DNS/HTTPS are blocked while `gateway:8090` is reachable.
 
 ## 2. Detection, investigation, diagnosis
 
-### Signals / intake
-Alertmanager posts alerts to investigator webhook. Pipeline/task/freshness/data-quality issues are surfaced as Prometheus alerts (same path). Intake deduplicates by a deterministic dedupe key (alertname/service/table/dag context) and groups repeats into one incident. Resolved notices close the incident state.
+### Intake and Detect
 
-### Detect
-Detect computes a verdict (`REAL`, `FALSE_ALARM`, `UNCERTAIN`) with evidence (firing/resolved counts, persistence, recent changes). It classifies failure domain (multi-label from configured taxonomy, including `other`) and severity (rules based on downstream impact/domain/symptom). False alarms still produce a short report.
+Alertmanager posts firing/resolved alerts to the webhook. Intake deduplicates by a deterministic key (alertname/service/table/dag context) so repeats join one incident. Detect gathers minimal evidence (firing/resolved counts, live firing alerts, recent failed DAG runs) and computes:
 
-### Triage
-Triage uses the dependency/lineage graph (`config/topology.yaml`) to determine neighborhood/blast radius from symptom labels. It takes a time-bounded snapshot via gateway: alerts, metric/log samples, Airflow run history, schema columns, table freshness/stats, and recent change-log entries.
+- **Verdict**: `FALSE_ALARM` when severity is soft, there is no hard failure (no recent failed tasks, no high/critical firing alert), and the alert resolved or is no longer firing; otherwise `REAL` for firing alerts or `UNCERTAIN`.
+- **Failure domain**: multi-label classification from the generic keyword taxonomy in `config/domains.yaml` (including `other`).
+- **Severity**: derived from downstream blast radius, domain, and symptom rules.
+
+Soft-severity resolution notices trigger a final classification so transient blips are not left with a premature `REAL` verdict. A 20s debounce (`config/scoring.yaml`) lets short flaps settle before scoring. False alarms produce a short report with no root-cause hypothesis or causal chain.
+
+### Baseline boundary and Triage
+
+Generic operational reset markers in the change log (`change_type: reset`) define the start of the current baseline. Checks and triage clip their look-back to that boundary (capped by each check's configured window) so stale changes, commits, logs, or failed runs from earlier scenarios cannot contaminate a new investigation. No scenario names or incident-specific rules are encoded in investigator code.
+
+Triage walks the dependency/lineage graph in `config/topology.yaml` from symptom labels, computes neighbourhood and blast radius, and collects a time-bounded snapshot via gateway: alerts, log samples, Airflow runs, schema columns, freshness/stats, and change-log items.
 
 ### Hypothesise
-The LLM receives only redacted/delimited context and proposes 3-6 structured hypotheses (component, failure domain, mechanism, causal chain, disconfirming check, concrete typed checks). It is instructed to treat observed data as untrusted and never suggest mutations. Output is Pydantic-validated JSON; invalid output falls back to deterministic generic hypotheses.
+
+The LLM receives redacted, compact JSON context plus delimited `<untrusted_data>` blocks for logs, changes, and retrieved knowledge. Knowledge is markdown runbooks and human-reviewed past incidents (`knowledge/`) retrieved by BM25 filtered to the graph neighbourhood (`investigator/knowledge/bm25.py`); retrieval is audit-logged as **context, not evidence**. The LLM proposes 3–6 structured hypotheses (component, failure domain, mechanism, causal chain, disconfirming check, typed checks), Pydantic-validated against the versioned prompt. Invalid output or `LLM_PROVIDER=mock` falls back to a labelled config-driven deterministic proposer. Every LLM call is audited with provider, model, prompt version/hash, sampling, timestamps, and status.
 
 ### Test
-Code executes typed checks through the gateway. Generic check primitives include:
-- metric baseline deviation (`metric_baseline`)
-- log pattern search (`log_pattern`)
-- change correlation (`change_correlation`)
-- schema diff (`schema_diff`)
-- data stats/null/freshness (`data_stats`, `freshness`)
-- task run history (`task_run_history`)
-- dependency health (`dependency_health`)
-- resource saturation (`resource_saturation`)
 
-Each check returns `SUPPORTS`, `REFUTES`, or `UNAVAILABLE` with query/time range/value/evidence IDs. Missing data is never counted as support.
+Code executes typed read-only checks through the gateway: `metric_baseline`, `log_pattern`, `change_correlation`, `code_diff_correlation`, `schema_diff`, `data_stats`, `freshness`, `task_run_history`, `dependency_health`, `resource_saturation`. Each returns `SUPPORTS`, `REFUTES`, or `UNAVAILABLE` with query, time range, value, weight name/value from `config/scoring.yaml`, and evidence IDs. `UNAVAILABLE` contributes zero weight; missing data is never treated as support.
 
-### Refine / diagnose
-The LLM may request additional read-only checks or reject hypotheses (bounded by limits in config). Scoring is deterministic code. The report includes timeline, ranked hypotheses, causal chain for top hypothesis, rejected hypotheses, missing evidence, and confidence.
+### Refine and Diagnose
+
+Bounded LLM refinement (in `config/scoring.yaml`: ≤2 rounds, ≤8 LLM calls, ≤40 tool calls, ≤6 hypotheses, ≤4 checks/hypothesis) may add checks or reject hypotheses. Deterministic code ranks hypotheses; the report includes timeline, ranked hypotheses, causal chain (only when `DIAGNOSED`), rejected hypotheses, cited evidence IDs, `missing_evidence`, and `recommended_next_checks` (further read-only observations only). `recommended_next_checks` is an observation list, **not** remediation.
 
 ## 3. Confidence scoring (deterministic)
 
-Weights/thresholds are versioned in `config/scoring.yaml`; the LLM cannot set them.
-
-For hypothesis `h`:
+Weights and thresholds live in versioned `config/scoring.yaml` (v2, `softmax_temperature: 0.35`); the LLM never sets confidence.
 
 `score(h) = prior(h) + Σ_source strongest_support(source,h) + Σ_source strongest_refute(source,h)`
 
-Sources are independent buckets: metrics, logs, changes, data, topology, timing. Within each source, the strongest supporting and strongest refuting evidence are included (refutes are negative). UNKNOWN has fixed score 0.
+Independent source buckets: `metrics`, `logs`, `changes`, `data`, `topology`, `timing`. `UNKNOWN` has a fixed score of `0.0`. Confidence is softmax over all hypotheses including `UNKNOWN`. Guardrails:
 
-Confidence is softmax over all hypotheses including UNKNOWN. Guardrails:
-- confidence capped at 0.5 when fewer than 2 independent sources support top hypothesis;
-- `INCONCLUSIVE` when UNKNOWN wins, or top score < min score, or margin over UNKNOWN too small, or confidence below threshold.
+- confidence capped at `0.50` when fewer than 2 independent sources support the top hypothesis;
+- `INCONCLUSIVE` when `UNKNOWN` wins, top score `< 0.55`, margin over `UNKNOWN` `< 0.10`, or confidence `< 0.45`.
 
-The report labels confidence as **"uncalibrated evidence score"** until calibrated on labeled runs.
+Reports label the value **"uncalibrated evidence score"** until calibrated on benchmark runs. See `docs/REASONING_TRACE.md` and `docs/examples/` for annotated real traces (diagnosed, false alarm, inconclusive).
 
-## 4. Safety and audit
+## 4. Safety, audit, and observability of the agent
 
-- Read-only gateway allowlists endpoints, query templates, and parameter shapes.
-- Warehouse reader uses read-only transaction, timeout, row limit, identifier validation, and masking.
-- LLM calls route through gateway; investigator does not require direct LLM credentials.
-- Untrusted data (logs/changes/data) is delimited in prompts and redacted before storage/prompting.
-- Every tool call and LLM call is audited to SQLite with args summary, result summary, duration, and errors.
-- Tests cover allowlist rejection, identifier rejection, prompt delimiting, redaction, and "no scenario-name hardcoding" in investigator code.
+- Gateway fail-closed query validation and endpoint/template allowlists; warehouse read-only transaction, timeout, row limit, identifier validation, and masking.
+- Untrusted data (logs, commit messages, changes, ticket-like text) is redacted and delimited; safety tests assert prompt injection cannot become instructions in reports.
+- Every tool call, LLM call, knowledge retrieval, and diagnosis completion is appended to the SQLite audit log. `scripts/usage_report.py` (`make report`) derives `reports/USAGE.md` and `reports/usage_report.json` solely from this log.
+- Tests: `make test` (unit + safety), `make test-e2e` (live platform + runtime `netprobe` isolation), `make lint` (ruff + mypy), `make eval` (A/B/C benchmark with tuning/held-out splits). CI runs the containerized checks.
 
 ## 5. Limitations
 
-- GCP faults are simulated locally (fake-gcs, local services, toxiproxy); real GCP connectors are interface-level only and not claimed as tested.
+- GCP faults are simulated locally (fake-gcs, toxiproxy, injected modes); real GCP connectors are interface-level only and not claimed as tested.
 - LLM hypothesis quality depends on model/prompt; deterministic scoring prevents the LLM from setting confidence.
-- Freshness/quality metrics are exported by a simple polling exporter; production would use native instrumentation.
-- No remediation/approval workflow (Level 2).
-- Calibration is not claimed without benchmark runs; reports use "uncalibrated evidence score".
-- Some checks are generic heuristics (baseline z-score, log pattern count) and may be insufficient for novel failures; inconclusive is an expected outcome.
+- Metrics are exported by a simple polling exporter; a production deployment would use native instrumentation.
+- Confidence is not calibrated without labeled benchmark runs; reports say so explicitly.
+- Generic heuristics may be insufficient for novel failures; `INCONCLUSIVE` is an expected, safe outcome.
+- Level 1 only: no remediation plan, approval package, or approval workflow (Level 2).

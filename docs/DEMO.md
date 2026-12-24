@@ -18,8 +18,9 @@ LLM options (set in `.env` before `make demo`):
 
 ## 1. Show healthy baseline
 
-- Airflow: http://localhost:8080/ (admin/admin) — DAG `daily_pipeline` should run successfully.
+- Airflow: http://localhost:18080/ (admin/admin) — DAG `daily_pipeline` should run successfully.
 - Prometheus: http://localhost:9090/ — alerts should be mostly inactive.
+- Loki: http://localhost:3100/
 - Change log: http://localhost:8103/changes
 
 ## 2. Inject a fault (example: dbt SQL error)
@@ -46,9 +47,15 @@ In UI (http://localhost:8088/):
 - rejected hypotheses and missing evidence shown
 
 Files:
-- `reports/out/<incident_id>/report.json`
-- `reports/out/<incident_id>/report.md`
-- `reports/out/<incident_id>/trace.json`
+- `reports/out/<incident_id>/report.json` (schema: `docs/diagnosis_report.schema.json`)
+- `reports/out/<incident_id>/report.md`, `report.html`
+- `reports/out/<incident_id>/trace.json` — annotated walkthrough in `docs/REASONING_TRACE.md`
+
+Generate the usage declaration from the audit log at any point:
+
+```bash
+make report   # writes reports/USAGE.md and reports/usage_report.json
+```
 
 ## 4. Show false alarm / inconclusive (optional)
 

@@ -1,0 +1,108 @@
+{
+  "schema_version": "1.0",
+  "incident_id": "inc_20261224170727_59c439d4",
+  "generated_at": "2026-12-24T17:07:28.285366Z",
+  "status": "DIAGNOSED",
+  "verdict": "FALSE_ALARM",
+  "severity": "medium",
+  "failure_domains": [
+    "pipeline_failure",
+    "api_failure_rate_limit_or_dependency"
+  ],
+  "title": "PipelineFreshnessWarning",
+  "symptom_summary": "alert=PipelineFreshnessWarning; service=serving_api; table=marts.mart_orders_daily; severity=low; summary=Transient mart freshness above soft threshold; description=A mart table briefly exceeded the soft freshness warning threshold.",
+  "timeline": [
+    {
+      "timestamp": "2026-12-24T17:03:22.966000Z",
+      "source": "alert",
+      "event": "Alert resolved: PipelineFreshnessWarning",
+      "evidence_ids": []
+    }
+  ],
+  "hypotheses": [],
+  "top_hypothesis_id": null,
+  "confidence": 0.6,
+  "confidence_label": "uncalibrated evidence score",
+  "confidence_explanation": "False alarm classification based on available signals; not a root-cause diagnosis.",
+  "causal_chain": [],
+  "evidence": [
+    {
+      "evidence_id": "ev_detect_inc_20261224170727_59c439d4",
+      "source": "investigator",
+      "kind": "detection",
+      "query": "alert persistence + recent changes",
+      "time_range": {
+        "start": "2026-12-24T16:37:28.030444+00:00",
+        "end": "2026-12-24T17:07:28.030444+00:00"
+      },
+      "value": {
+        "firing_count": 0,
+        "resolved_count": 1,
+        "recent_changes": 10,
+        "alert": "PipelineFreshnessWarning"
+      },
+      "summary": "Detection: firing_count=0 resolved_count=1 recent_changes=10",
+      "redacted": true,
+      "collected_at": "2026-12-24T17:07:28.099455Z",
+      "metadata": {}
+    },
+    {
+      "evidence_id": "ev_detect_signals_inc_20261224170727_59c439d4",
+      "source": "prometheus",
+      "kind": "detection_signals",
+      "query": "live firing alerts + orchestration task state",
+      "time_range": {
+        "start": "2026-12-24T16:37:28.030444+00:00",
+        "end": "2026-12-24T17:07:28.030444+00:00"
+      },
+      "value": {
+        "still_firing": false,
+        "active_alerts": [],
+        "failed_tasks": 0,
+        "hard_failure": false
+      },
+      "summary": "Detection signals: still_firing=False, failed_tasks=0, hard_failure=False",
+      "redacted": true,
+      "collected_at": "2026-12-24T17:07:28.283081Z",
+      "metadata": {}
+    }
+  ],
+  "rejected_hypotheses": [],
+  "missing_evidence": [
+    "No persistent fault signature; alert may be transient/noise."
+  ],
+  "recommended_next_checks": [
+    "Collect read-only evidence for: No persistent fault signature; alert may be transient/noise."
+  ],
+  "limits": {
+    "max_hypotheses": 6,
+    "max_checks_per_hypothesis": 4,
+    "max_refinement_rounds": 2,
+    "max_tool_calls": 40,
+    "max_llm_calls": 8,
+    "max_wall_clock_seconds": 180,
+    "max_tokens_per_llm_call": 2000
+  },
+  "run_metadata": {
+    "run_id": "run_8e37ede6f18d",
+    "model": "mock-deterministic",
+    "prompt_versions": {
+      "propose_hypotheses": "v1",
+      "refine_hypotheses": "v1",
+      "summarize_report": "v1"
+    },
+    "sampling": {
+      "temperature": 0.0,
+      "max_tokens": 2000,
+      "seed": null
+    },
+    "config_versions": {
+      "scoring": 2,
+      "domains": 10
+    },
+    "tool_call_count": 3,
+    "llm_call_count": 0,
+    "started_at": "2026-12-24T17:07:28.026952+00:00",
+    "completed_at": null
+  }
+}

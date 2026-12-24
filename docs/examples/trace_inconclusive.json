@@ -1,0 +1,4217 @@
+{
+  "run": {
+    "run_id": "run_ad729192cd15",
+    "incident_id": "inc_20261224171112_1adeea2e",
+    "started_at": "2026-12-24 17:11:32.989793+00:00",
+    "completed_at": "2026-12-24 17:11:34.749756+00:00",
+    "status": "completed",
+    "model": "mock-deterministic",
+    "prompt_versions": {
+      "propose_hypotheses": "v1",
+      "refine_hypotheses": "v1",
+      "summarize_report": "v1"
+    },
+    "sampling": {
+      "temperature": 0.0,
+      "max_tokens": 2000,
+      "seed": null
+    },
+    "config_versions": {
+      "scoring": 2,
+      "domains": 10
+    },
+    "tool_calls": [
+      {
+        "call_id": "tc_1798132292992_2190",
+        "timestamp": "2026-12-24 17:11:33.023561+00:00",
+        "tool": "change_log.list",
+        "args": {
+          "method": "GET",
+          "path": "/change-log/changes",
+          "params": {
+            "limit": 20,
+            "since": "2026-12-24T16:41:32.992954+00:00"
+          },
+          "json": {}
+        },
+        "result_summary": "items=12",
+        "error": null,
+        "duration_ms": 30
+      },
+      {
+        "call_id": "tc_1798132293029_9691",
+        "timestamp": "2026-12-24 17:11:33.049843+00:00",
+        "tool": "prometheus.alerts",
+        "args": {
+          "method": "GET",
+          "path": "/prometheus/alerts",
+          "params": {},
+          "json": {}
+        },
+        "result_summary": "status=success keys=['status', 'data']",
+        "error": null,
+        "duration_ms": 20
+      },
+      {
+        "call_id": "tc_1798132293053_7950",
+        "timestamp": "2026-12-24 17:11:33.164290+00:00",
+        "tool": "airflow.dag_runs",
+        "args": {
+          "method": "GET",
+          "path": "/airflow/dags/daily_pipeline/dagRuns",
+          "params": {
+            "limit": 8
+          },
+          "json": {}
+        },
+        "result_summary": "keys=['source', 'dag_id', 'data']",
+        "error": null,
+        "duration_ms": 110
+      },
+      {
+        "call_id": "tc_1798132293171_2190",
+        "timestamp": "2026-12-24 17:11:33.192401+00:00",
+        "tool": "change_log.list",
+        "args": {
+          "method": "GET",
+          "path": "/change-log/changes",
+          "params": {
+            "limit": 200,
+            "since": "2026-12-24T14:11:07.966000+00:00"
+          },
+          "json": {}
+        },
+        "result_summary": "items=12",
+        "error": null,
+        "duration_ms": 21
+      },
+      {
+        "call_id": "tc_1798132293195_9691",
+        "timestamp": "2026-12-24 17:11:33.219664+00:00",
+        "tool": "prometheus.alerts",
+        "args": {
+          "method": "GET",
+          "path": "/prometheus/alerts",
+          "params": {},
+          "json": {}
+        },
+        "result_summary": "status=success keys=['status', 'data']",
+        "error": null,
+        "duration_ms": 24
+      },
+      {
+        "call_id": "tc_1798132293223_144",
+        "timestamp": "2026-12-24 17:11:33.250280+00:00",
+        "tool": "loki.query_range",
+        "args": {
+          "method": "GET",
+          "path": "/loki/query_range",
+          "params": {
+            "query": "{service=\"serving-api\"} |= \"error\"",
+            "limit": 30,
+            "direction": "BACKWARD",
+            "start": "2026-12-24T17:09:17.706172+00:00",
+            "end": "2026-12-24T17:11:33.195267+00:00"
+          },
+          "json": {}
+        },
+        "result_summary": "status=success keys=['status', 'data']",
+        "error": null,
+        "duration_ms": 27
+      },
+      {
+        "call_id": "tc_1798132293259_7950",
+        "timestamp": "2026-12-24 17:11:33.405626+00:00",
+        "tool": "airflow.dag_runs",
+        "args": {
+          "method": "GET",
+          "path": "/airflow/dags/daily_pipeline/dagRuns",
+          "params": {
+            "limit": 10
+          },
+          "json": {}
+        },
+        "result_summary": "keys=['source', 'dag_id', 'data']",
+        "error": null,
+        "duration_ms": 146
+      },
+      {
+        "call_id": "tc_1798132293408_2190",
+        "timestamp": "2026-12-24 17:11:33.431662+00:00",
+        "tool": "change_log.list",
+        "args": {
+          "method": "GET",
+          "path": "/change-log/changes",
+          "params": {
+            "limit": 20,
+            "since": "2026-12-24T17:09:17.706172+00:00"
+          },
+          "json": {}
+        },
+        "result_summary": "items=2",
+        "error": null,
+        "duration_ms": 22
+      },
+      {
+        "call_id": "tc_1798132293446_7950",
+        "timestamp": "2026-12-24 17:11:33.577471+00:00",
+        "tool": "airflow.dag_runs",
+        "args": {
+          "method": "GET",
+          "path": "/airflow/dags/daily_pipeline/dagRuns",
+          "params": {
+            "limit": 10
+          },
+          "json": {}
+        },
+        "result_summary": "keys=['source', 'dag_id', 'data']",
+        "error": null,
+        "duration_ms": 131
+      },
+      {
+        "call_id": "tc_1798132293583_2190",
+        "timestamp": "2026-12-24 17:11:33.608272+00:00",
+        "tool": "change_log.list",
+        "args": {
+          "method": "GET",
+          "path": "/change-log/changes",
+          "params": {
+            "limit": 100,
+            "since": "2026-12-24T17:09:17.706172+00:00",
+            "until": "2026-12-24T17:11:33.583615+00:00"
+          },
+          "json": {}
+        },
+        "result_summary": "items=2",
+        "error": null,
+        "duration_ms": 24
+      },
+      {
+        "call_id": "tc_1798132293613_1662",
+        "timestamp": "2026-12-24 17:11:33.627694+00:00",
+        "tool": "code_diff.list",
+        "args": {
+          "method": "GET",
+          "path": "/code-diff",
+          "params": {
+            "limit": 10,
+            "since": "2026-12-24T17:09:17.706172+00:00"
+          },
+          "json": {}
+        },
+        "result_summary": "keys=['source', 'since', 'data']",
+        "error": null,
+        "duration_ms": 14
+      },
+      {
+        "call_id": "tc_1798132293633_144",
+        "timestamp": "2026-12-24 17:11:33.662963+00:00",
+        "tool": "loki.query_range",
+        "args": {
+          "method": "GET",
+          "path": "/loki/query_range",
+          "params": {
+            "query": "{service=\"serving-api\"} |~ \"(?i)error\"",
+            "limit": 100,
+            "direction": "BACKWARD",
+            "start": "2026-12-24T17:09:17.706172+00:00",
+            "end": "2026-12-24T17:11:33.633740+00:00"
+          },
+          "json": {}
+        },
+        "result_summary": "status=success keys=['status', 'data']",
+        "error": null,
+        "duration_ms": 29
+      },
+      {
+        "call_id": "tc_1798132293671_2190",
+        "timestamp": "2026-12-24 17:11:33.691580+00:00",
+        "tool": "change_log.list",
+        "args": {
+          "method": "GET",
+          "path": "/change-log/changes",
+          "params": {
+            "limit": 100,
+            "since": "2026-12-24T17:09:17.706172+00:00",
+            "until": "2026-12-24T17:11:33.671402+00:00",
+            "component": "serving_api"
+          },
+          "json": {}
+        },
+        "result_summary": "items=1",
+        "error": null,
+        "duration_ms": 20
+      },
+      {
+        "call_id": "tc_1798132293697_1662",
+        "timestamp": "2026-12-24 17:11:33.710503+00:00",
+        "tool": "code_diff.list",
+        "args": {
+          "method": "GET",
+          "path": "/code-diff",
+          "params": {
+            "limit": 10,
+            "since": "2026-12-24T17:09:17.706172+00:00"
+          },
+          "json": {}
+        },
+        "result_summary": "keys=['source', 'since', 'data']",
+        "error": null,
+        "duration_ms": 13
+      },
+      {
+        "call_id": "tc_1798132293716_2190",
+        "timestamp": "2026-12-24 17:11:33.740530+00:00",
+        "tool": "change_log.list",
+        "args": {
+          "method": "GET",
+          "path": "/change-log/changes",
+          "params": {
+            "limit": 100,
+            "since": "2026-12-24T17:09:17.706172+00:00",
+            "until": "2026-12-24T17:11:33.716431+00:00",
+            "component": "serving_api"
+          },
+          "json": {}
+        },
+        "result_summary": "items=1",
+        "error": null,
+        "duration_ms": 24
+      },
+      {
+        "call_id": "tc_1798132293747_144",
+        "timestamp": "2026-12-24 17:11:33.771871+00:00",
+        "tool": "loki.query_range",
+        "args": {
+          "method": "GET",
+          "path": "/loki/query_range",
+          "params": {
+            "query": "{service=\"serving-api\"} |~ \"(?i)error\"",
+            "limit": 100,
+            "direction": "BACKWARD",
+            "start": "2026-12-24T17:09:17.706172+00:00",
+            "end": "2026-12-24T17:11:33.747026+00:00"
+          },
+          "json": {}
+        },
+        "result_summary": "status=success keys=['status', 'data']",
+        "error": null,
+        "duration_ms": 24
+      },
+      {
+        "call_id": "tc_1798132293777_1662",
+        "timestamp": "2026-12-24 17:11:33.792694+00:00",
+        "tool": "code_diff.list",
+        "args": {
+          "method": "GET",
+          "path": "/code-diff",
+          "params": {
+            "limit": 10,
+            "since": "2026-12-24T17:09:17.706172+00:00"
+          },
+          "json": {}
+        },
+        "result_summary": "keys=['source', 'since', 'data']",
+        "error": null,
+        "duration_ms": 15
+      },
+      {
+        "call_id": "tc_1798132293799_144",
+        "timestamp": "2026-12-24 17:11:33.828123+00:00",
+        "tool": "loki.query_range",
+        "args": {
+          "method": "GET",
+          "path": "/loki/query_range",
+          "params": {
+            "query": "{service=\"airflow-scheduler\"} |~ \"(?i)error\"",
+            "limit": 100,
+            "direction": "BACKWARD",
+            "start": "2026-12-24T17:09:17.706172+00:00",
+            "end": "2026-12-24T17:11:33.799731+00:00"
+          },
+          "json": {}
+        },
+        "result_summary": "status=success keys=['status', 'data']",
+        "error": null,
+        "duration_ms": 28
+      },
+      {
+        "call_id": "tc_1798132293833_7950",
+        "timestamp": "2026-12-24 17:11:33.954017+00:00",
+        "tool": "airflow.dag_runs",
+        "args": {
+          "method": "GET",
+          "path": "/airflow/dags/daily_pipeline/dagRuns",
+          "params": {
+            "limit": 10
+          },
+          "json": {}
+        },
+        "result_summary": "keys=['source', 'dag_id', 'data']",
+        "error": null,
+        "duration_ms": 119
+      },
+      {
+        "call_id": "tc_1798132293961_2190",
+        "timestamp": "2026-12-24 17:11:33.980907+00:00",
+        "tool": "change_log.list",
+        "args": {
+          "method": "GET",
+          "path": "/change-log/changes",
+          "params": {
+            "limit": 100,
+            "since": "2026-12-24T17:09:17.706172+00:00",
+            "until": "2026-12-24T17:11:33.961320+00:00"
+          },
+          "json": {}
+        },
+        "result_summary": "items=2",
+        "error": null,
+        "duration_ms": 19
+      },
+      {
+        "call_id": "tc_1798132293987_1662",
+        "timestamp": "2026-12-24 17:11:33.998768+00:00",
+        "tool": "code_diff.list",
+        "args": {
+          "method": "GET",
+          "path": "/code-diff",
+          "params": {
+            "limit": 10,
+            "since": "2026-12-24T17:09:17.706172+00:00"
+          },
+          "json": {}
+        },
+        "result_summary": "keys=['source', 'since', 'data']",
+        "error": null,
+        "duration_ms": 11
+      },
+      {
+        "call_id": "tc_1798132294006_3264",
+        "timestamp": "2026-12-24 17:11:34.027054+00:00",
+        "tool": "prometheus.query",
+        "args": {
+          "method": "GET",
+          "path": "/prometheus/query",
+          "params": {
+            "query": "sum(pg_stat_activity_count)"
+          },
+          "json": {}
+        },
+        "result_summary": "status=success keys=['status', 'data']",
+        "error": null,
+        "duration_ms": 20
+      },
+      {
+        "call_id": "tc_1798132294033_144",
+        "timestamp": "2026-12-24 17:11:34.058608+00:00",
+        "tool": "loki.query_range",
+        "args": {
+          "method": "GET",
+          "path": "/loki/query_range",
+          "params": {
+            "query": "{service=\"postgres\"} |~ \"(?i)error\"",
+            "limit": 100,
+            "direction": "BACKWARD",
+            "start": "2026-12-24T17:09:17.706172+00:00",
+            "end": "2026-12-24T17:11:34.033321+00:00"
+          },
+          "json": {}
+        },
+        "result_summary": "status=success keys=['status', 'data']",
+        "error": null,
+        "duration_ms": 25
+      },
+      {
+        "call_id": "tc_1798132294064_2190",
+        "timestamp": "2026-12-24 17:11:34.085484+00:00",
+        "tool": "change_log.list",
+        "args": {
+          "method": "GET",
+          "path": "/change-log/changes",
+          "params": {
+            "limit": 100,
+            "since": "2026-12-24T17:09:17.706172+00:00",
+            "until": "2026-12-24T17:11:34.064644+00:00"
+          },
+          "json": {}
+        },
+        "result_summary": "items=2",
+        "error": null,
+        "duration_ms": 20
+      },
+      {
+        "call_id": "tc_1798132294095_7950",
+        "timestamp": "2026-12-24 17:11:34.213044+00:00",
+        "tool": "airflow.dag_runs",
+        "args": {
+          "method": "GET",
+          "path": "/airflow/dags/daily_pipeline/dagRuns",
+          "params": {
+            "limit": 10
+          },
+          "json": {}
+        },
+        "result_summary": "keys=['source', 'dag_id', 'data']",
+        "error": null,
+        "duration_ms": 117
+      },
+      {
+        "call_id": "tc_1798132294216_2190",
+        "timestamp": "2026-12-24 17:11:34.242720+00:00",
+        "tool": "change_log.list",
+        "args": {
+          "method": "GET",
+          "path": "/change-log/changes",
+          "params": {
+            "limit": 100,
+            "since": "2026-12-24T17:09:17.706172+00:00",
+            "until": "2026-12-24T17:11:34.216287+00:00"
+          },
+          "json": {}
+        },
+        "result_summary": "items=2",
+        "error": null,
+        "duration_ms": 26
+      },
+      {
+        "call_id": "tc_1798132294247_1662",
+        "timestamp": "2026-12-24 17:11:34.260125+00:00",
+        "tool": "code_diff.list",
+        "args": {
+          "method": "GET",
+          "path": "/code-diff",
+          "params": {
+            "limit": 10,
+            "since": "2026-12-24T17:09:17.706172+00:00"
+          },
+          "json": {}
+        },
+        "result_summary": "keys=['source', 'since', 'data']",
+        "error": null,
+        "duration_ms": 12
+      },
+      {
+        "call_id": "tc_1798132294263_144",
+        "timestamp": "2026-12-24 17:11:34.296588+00:00",
+        "tool": "loki.query_range",
+        "args": {
+          "method": "GET",
+          "path": "/loki/query_range",
+          "params": {
+            "query": "{service=\"serving-api\"} |~ \"(?i)error\"",
+            "limit": 100,
+            "direction": "BACKWARD",
+            "start": "2026-12-24T17:09:17.706172+00:00",
+            "end": "2026-12-24T17:11:34.263543+00:00"
+          },
+          "json": {}
+        },
+        "result_summary": "status=success keys=['status', 'data']",
+        "error": null,
+        "duration_ms": 32
+      },
+      {
+        "call_id": "tc_1798132294303_2190",
+        "timestamp": "2026-12-24 17:11:34.322114+00:00",
+        "tool": "change_log.list",
+        "args": {
+          "method": "GET",
+          "path": "/change-log/changes",
+          "params": {
+            "limit": 100,
+            "since": "2026-12-24T17:09:17.706172+00:00",
+            "until": "2026-12-24T17:11:34.303573+00:00",
+            "component": "serving_api"
+          },
+          "json": {}
+        },
+        "result_summary": "items=1",
+        "error": null,
+        "duration_ms": 18
+      },
+      {
+        "call_id": "tc_1798132294328_1662",
+        "timestamp": "2026-12-24 17:11:34.341011+00:00",
+        "tool": "code_diff.list",
+        "args": {
+          "method": "GET",
+          "path": "/code-diff",
+          "params": {
+            "limit": 10,
+            "since": "2026-12-24T17:09:17.706172+00:00"
+          },
+          "json": {}
+        },
+        "result_summary": "keys=['source', 'since', 'data']",
+        "error": null,
+        "duration_ms": 12
+      },
+      {
+        "call_id": "tc_1798132294344_2190",
+        "timestamp": "2026-12-24 17:11:34.367664+00:00",
+        "tool": "change_log.list",
+        "args": {
+          "method": "GET",
+          "path": "/change-log/changes",
+          "params": {
+            "limit": 100,
+            "since": "2026-12-24T17:09:17.706172+00:00",
+            "until": "2026-12-24T17:11:34.344193+00:00",
+            "component": "serving_api"
+          },
+          "json": {}
+        },
+        "result_summary": "items=1",
+        "error": null,
+        "duration_ms": 23
+      },
+      {
+        "call_id": "tc_1798132294373_144",
+        "timestamp": "2026-12-24 17:11:34.402639+00:00",
+        "tool": "loki.query_range",
+        "args": {
+          "method": "GET",
+          "path": "/loki/query_range",
+          "params": {
+            "query": "{service=\"serving-api\"} |~ \"(?i)error\"",
+            "limit": 100,
+            "direction": "BACKWARD",
+            "start": "2026-12-24T17:09:17.706172+00:00",
+            "end": "2026-12-24T17:11:34.373691+00:00"
+          },
+          "json": {}
+        },
+        "result_summary": "status=success keys=['status', 'data']",
+        "error": null,
+        "duration_ms": 28
+      },
+      {
+        "call_id": "tc_1798132294409_1662",
+        "timestamp": "2026-12-24 17:11:34.425346+00:00",
+        "tool": "code_diff.list",
+        "args": {
+          "method": "GET",
+          "path": "/code-diff",
+          "params": {
+            "limit": 10,
+            "since": "2026-12-24T17:09:17.706172+00:00"
+          },
+          "json": {}
+        },
+        "result_summary": "keys=['source', 'since', 'data']",
+        "error": null,
+        "duration_ms": 15
+      },
+      {
+        "call_id": "tc_1798132294429_144",
+        "timestamp": "2026-12-24 17:11:34.474328+00:00",
+        "tool": "loki.query_range",
+        "args": {
+          "method": "GET",
+          "path": "/loki/query_range",
+          "params": {
+            "query": "{service=\"airflow-scheduler\"} |~ \"(?i)error\"",
+            "limit": 100,
+            "direction": "BACKWARD",
+            "start": "2026-12-24T17:09:17.706172+00:00",
+            "end": "2026-12-24T17:11:34.429134+00:00"
+          },
+          "json": {}
+        },
+        "result_summary": "status=success keys=['status', 'data']",
+        "error": null,
+        "duration_ms": 45
+      },
+      {
+        "call_id": "tc_1798132294481_7950",
+        "timestamp": "2026-12-24 17:11:34.596380+00:00",
+        "tool": "airflow.dag_runs",
+        "args": {
+          "method": "GET",
+          "path": "/airflow/dags/daily_pipeline/dagRuns",
+          "params": {
+            "limit": 10
+          },
+          "json": {}
+        },
+        "result_summary": "keys=['source', 'dag_id', 'data']",
+        "error": null,
+        "duration_ms": 115
+      },
+      {
+        "call_id": "tc_1798132294599_2190",
+        "timestamp": "2026-12-24 17:11:34.620472+00:00",
+        "tool": "change_log.list",
+        "args": {
+          "method": "GET",
+          "path": "/change-log/changes",
+          "params": {
+            "limit": 100,
+            "since": "2026-12-24T17:09:17.706172+00:00",
+            "until": "2026-12-24T17:11:34.599677+00:00"
+          },
+          "json": {}
+        },
+        "result_summary": "items=2",
+        "error": null,
+        "duration_ms": 20
+      },
+      {
+        "call_id": "tc_1798132294626_1662",
+        "timestamp": "2026-12-24 17:11:34.638864+00:00",
+        "tool": "code_diff.list",
+        "args": {
+          "method": "GET",
+          "path": "/code-diff",
+          "params": {
+            "limit": 10,
+            "since": "2026-12-24T17:09:17.706172+00:00"
+          },
+          "json": {}
+        },
+        "result_summary": "keys=['source', 'since', 'data']",
+        "error": null,
+        "duration_ms": 12
+      },
+      {
+        "call_id": "tc_1798132294641_3264",
+        "timestamp": "2026-12-24 17:11:34.668199+00:00",
+        "tool": "prometheus.query",
+        "args": {
+          "method": "GET",
+          "path": "/prometheus/query",
+          "params": {
+            "query": "sum(pg_stat_activity_count)"
+          },
+          "json": {}
+        },
+        "result_summary": "status=success keys=['status', 'data']",
+        "error": null,
+        "duration_ms": 26
+      },
+      {
+        "call_id": "tc_1798132294680_144",
+        "timestamp": "2026-12-24 17:11:34.705782+00:00",
+        "tool": "loki.query_range",
+        "args": {
+          "method": "GET",
+          "path": "/loki/query_range",
+          "params": {
+            "query": "{service=\"postgres\"} |~ \"(?i)error\"",
+            "limit": 100,
+            "direction": "BACKWARD",
+            "start": "2026-12-24T17:09:17.706172+00:00",
+            "end": "2026-12-24T17:11:34.680537+00:00"
+          },
+          "json": {}
+        },
+        "result_summary": "status=success keys=['status', 'data']",
+        "error": null,
+        "duration_ms": 25
+      },
+      {
+        "call_id": "tc_1798132294711_2190",
+        "timestamp": "2026-12-24 17:11:34.730859+00:00",
+        "tool": "change_log.list",
+        "args": {
+          "method": "GET",
+          "path": "/change-log/changes",
+          "params": {
+            "limit": 100,
+            "since": "2026-12-24T17:09:17.706172+00:00",
+            "until": "2026-12-24T17:11:34.711340+00:00"
+          },
+          "json": {}
+        },
+        "result_summary": "items=2",
+        "error": null,
+        "duration_ms": 19
+      }
+    ],
+    "llm_calls": [
+      {
+        "call_id": "llm_1798132293443",
+        "timestamp": "2026-12-24 17:11:33.443842+00:00",
+        "purpose": "propose_hypotheses",
+        "provider": "mock",
+        "model": "mock-deterministic",
+        "prompt_version": "v1",
+        "prompt_hash": "cf4f30b1b4e2b2a0",
+        "temperature": 0.0,
+        "max_tokens": 2000,
+        "input_tokens": null,
+        "output_tokens": null,
+        "latency_ms": 0,
+        "status": "ok",
+        "error": null
+      },
+      {
+        "call_id": "llm_1798132294092",
+        "timestamp": "2026-12-24 17:11:34.092982+00:00",
+        "purpose": "refine_hypotheses",
+        "provider": "mock",
+        "model": "mock-deterministic",
+        "prompt_version": "v1",
+        "prompt_hash": "a30b6a9f5d4755ff",
+        "temperature": 0.0,
+        "max_tokens": 2000,
+        "input_tokens": null,
+        "output_tokens": null,
+        "latency_ms": 0,
+        "status": "ok",
+        "error": null
+      },
+      {
+        "call_id": "llm_1798132294746",
+        "timestamp": "2026-12-24 17:11:34.747175+00:00",
+        "purpose": "refine_hypotheses",
+        "provider": "mock",
+        "model": "mock-deterministic",
+        "prompt_version": "v1",
+        "prompt_hash": "073e9898f4f3c71f",
+        "temperature": 0.0,
+        "max_tokens": 2000,
+        "input_tokens": null,
+        "output_tokens": null,
+        "latency_ms": 0,
+        "status": "ok",
+        "error": null
+      }
+    ],
+    "decision_trace": [
+      {
+        "step": "detect",
+        "result": {
+          "verdict": "REAL",
+          "severity": "medium",
+          "failure_domains": [
+            "pipeline_failure",
+            "api_failure_rate_limit_or_dependency"
+          ],
+          "summary": "alert=PipelineFreshnessWarning; service=serving_api; table=marts.mart_orders_daily; severity=low; summary=Transient mart freshness above soft threshold; description=A mart table briefly exceeded the soft freshness warning threshold.",
+          "evidence_ids": [
+            "ev_detect_inc_20261224171112_1adeea2e",
+            "ev_detect_signals_inc_20261224171112_1adeea2e"
+          ],
+          "downstream_impact": "none",
+          "confidence": 0.7
+        }
+      },
+      {
+        "step": "triage",
+        "summary": {
+          "seeds": 2,
+          "neighborhood": 11,
+          "blast_radius": 2,
+          "alerts": 2,
+          "log_samples": 1,
+          "dag_runs": 10,
+          "changes": 2,
+          "schemas": 0,
+          "data_stats": 0
+        }
+      },
+      {
+        "step": "hypothesize",
+        "count": 5,
+        "hypotheses": [
+          {
+            "hypothesis_id": "H1",
+            "component": "airflow_scheduler",
+            "failure_domain": "pipeline_failure",
+            "mechanism": "Orchestration or scheduling stalled the pipeline, leaving downstream data unrefreshed.",
+            "causal_chain": [
+              "orchestration stall",
+              "downstream artifacts not refreshed",
+              "alert=PipelineFreshnessWarning; service=serving_api; table=marts.mart_orders_daily; severity=low; summary=Transient mart freshness above soft threshold; descrip"
+            ],
+            "disconfirming_check": "Healthy dependency signals, no correlated changes, and passing data checks.",
+            "checks": [
+              {
+                "check_type": "task_run_history",
+                "params": {
+                  "dag_id": "daily_pipeline"
+                },
+                "purpose": "Test pipeline_failure hypothesis",
+                "expected": "either"
+              },
+              {
+                "check_type": "change_correlation",
+                "params": {
+                  "component": null,
+                  "window_minutes": 120
+                },
+                "purpose": "Test pipeline_failure hypothesis",
+                "expected": "either"
+              },
+              {
+                "check_type": "code_diff_correlation",
+                "params": {
+                  "window_minutes": 120
+                },
+                "purpose": "Test pipeline_failure hypothesis",
+                "expected": "either"
+              },
+              {
+                "check_type": "dependency_health",
+                "params": {
+                  "component": "airflow_scheduler"
+                },
+                "purpose": "Test pipeline_failure hypothesis",
+                "expected": "either"
+              }
+            ],
+            "prior": 0.0,
+            "source": "llm",
+            "score": 0.0,
+            "confidence": 0.0,
+            "rejected": false,
+            "rejection_reason": null,
+            "evidence_ids": []
+          },
+          {
+            "hypothesis_id": "H2",
+            "component": "serving_api",
+            "failure_domain": "api_failure_rate_limit_or_dependency",
+            "mechanism": "An upstream API returned errors or rate limits and disrupted ingestion.",
+            "causal_chain": [
+              "upstream API errors",
+              "ingestion failure",
+              "alert=PipelineFreshnessWarning; service=serving_api; table=marts.mart_orders_daily; severity=low; summary=Transient mart freshness above soft threshold; descrip"
+            ],
+            "disconfirming_check": "Healthy dependency signals, no correlated changes, and passing data checks.",
+            "checks": [
+              {
+                "check_type": "log_pattern",
+                "params": {
+                  "service": "serving-api",
+                  "pattern": "error",
+                  "window_minutes": 120
+                },
+                "purpose": "Test api_failure_rate_limit_or_dependency hypothesis",
+                "expected": "either"
+              },
+              {
+                "check_type": "dependency_health",
+                "params": {
+                  "component": "serving_api"
+                },
+                "purpose": "Test api_failure_rate_limit_or_dependency hypothesis",
+                "expected": "either"
+              },
+              {
+                "check_type": "change_correlation",
+                "params": {
+                  "component": "serving_api",
+                  "window_minutes": 120
+                },
+                "purpose": "Test api_failure_rate_limit_or_dependency hypothesis",
+                "expected": "either"
+              },
+              {
+                "check_type": "code_diff_correlation",
+                "params": {
+                  "window_minutes": 120
+                },
+                "purpose": "Test api_failure_rate_limit_or_dependency hypothesis",
+                "expected": "either"
+              }
+            ],
+            "prior": 0.0,
+            "source": "llm",
+            "score": 0.0,
+            "confidence": 0.0,
+            "rejected": false,
+            "rejection_reason": null,
+            "evidence_ids": []
+          },
+          {
+            "hypothesis_id": "H3",
+            "component": "serving_api",
+            "failure_domain": "schema_or_contract_change",
+            "mechanism": "An upstream schema or payload contract changed and broke a downstream expectation.",
+            "causal_chain": [
+              "upstream contract change",
+              "schema or column mismatch",
+              "alert=PipelineFreshnessWarning; service=serving_api; table=marts.mart_orders_daily; severity=low; summary=Transient mart freshness above soft threshold; descrip"
+            ],
+            "disconfirming_check": "Healthy dependency signals, no correlated changes, and passing data checks.",
+            "checks": [
+              {
+                "check_type": "change_correlation",
+                "params": {
+                  "component": "serving_api",
+                  "window_minutes": 120
+                },
+                "purpose": "Test schema_or_contract_change hypothesis",
+                "expected": "either"
+              },
+              {
+                "check_type": "log_pattern",
+                "params": {
+                  "service": "serving-api",
+                  "pattern": "error",
+                  "window_minutes": 120
+                },
+                "purpose": "Test schema_or_contract_change hypothesis",
+                "expected": "either"
+              },
+              {
+                "check_type": "code_diff_correlation",
+                "params": {
+                  "window_minutes": 120
+                },
+                "purpose": "Test schema_or_contract_change hypothesis",
+                "expected": "either"
+              },
+              {
+                "check_type": "dependency_health",
+                "params": {
+                  "component": "serving_api"
+                },
+                "purpose": "Test schema_or_contract_change hypothesis",
+                "expected": "either"
+              }
+            ],
+            "prior": 0.0,
+            "source": "llm",
+            "score": 0.0,
+            "confidence": 0.0,
+            "rejected": false,
+            "rejection_reason": null,
+            "evidence_ids": []
+          },
+          {
+            "hypothesis_id": "H4",
+            "component": "dbt_runner",
+            "failure_domain": "sql_or_transformation_error",
+            "mechanism": "A transformation definition or SQL error prevented successful model execution.",
+            "causal_chain": [
+              "transformation defect",
+              "task or model failure",
+              "alert=PipelineFreshnessWarning; service=serving_api; table=marts.mart_orders_daily; severity=low; summary=Transient mart freshness above soft threshold; descrip"
+            ],
+            "disconfirming_check": "Healthy dependency signals, no correlated changes, and passing data checks.",
+            "checks": [
+              {
+                "check_type": "log_pattern",
+                "params": {
+                  "service": "airflow-scheduler",
+                  "pattern": "error",
+                  "window_minutes": 120
+                },
+                "purpose": "Test sql_or_transformation_error hypothesis",
+                "expected": "either"
+              },
+              {
+                "check_type": "task_run_history",
+                "params": {
+                  "dag_id": "daily_pipeline"
+                },
+                "purpose": "Test sql_or_transformation_error hypothesis",
+                "expected": "either"
+              },
+              {
+                "check_type": "change_correlation",
+                "params": {
+                  "component": null,
+                  "window_minutes": 120
+                },
+                "purpose": "Test sql_or_transformation_error hypothesis",
+                "expected": "either"
+              },
+              {
+                "check_type": "code_diff_correlation",
+                "params": {
+                  "window_minutes": 120
+                },
+                "purpose": "Test sql_or_transformation_error hypothesis",
+                "expected": "either"
+              }
+            ],
+            "prior": 0.0,
+            "source": "llm",
+            "score": 0.0,
+            "confidence": 0.0,
+            "rejected": false,
+            "rejection_reason": null,
+            "evidence_ids": []
+          },
+          {
+            "hypothesis_id": "H5",
+            "component": "postgres_warehouse",
+            "failure_domain": "service_degradation_or_misconfiguration",
+            "mechanism": "A backing service or database dependency degraded or was misconfigured.",
+            "causal_chain": [
+              "dependency degradation",
+              "failed queries or requests",
+              "alert=PipelineFreshnessWarning; service=serving_api; table=marts.mart_orders_daily; severity=low; summary=Transient mart freshness above soft threshold; descrip"
+            ],
+            "disconfirming_check": "Healthy dependency signals, no correlated changes, and passing data checks.",
+            "checks": [
+              {
+                "check_type": "dependency_health",
+                "params": {
+                  "component": "postgres_warehouse"
+                },
+                "purpose": "Test service_degradation_or_misconfiguration hypothesis",
+                "expected": "either"
+              },
+              {
+                "check_type": "resource_saturation",
+                "params": {
+                  "metric": "db_connections"
+                },
+                "purpose": "Test service_degradation_or_misconfiguration hypothesis",
+                "expected": "either"
+              },
+              {
+                "check_type": "log_pattern",
+                "params": {
+                  "service": "postgres",
+                  "pattern": "error",
+                  "window_minutes": 120
+                },
+                "purpose": "Test service_degradation_or_misconfiguration hypothesis",
+                "expected": "either"
+              },
+              {
+                "check_type": "change_correlation",
+                "params": {
+                  "component": null,
+                  "window_minutes": 120
+                },
+                "purpose": "Test service_degradation_or_misconfiguration hypothesis",
+                "expected": "either"
+              }
+            ],
+            "prior": 0.0,
+            "source": "llm",
+            "score": 0.0,
+            "confidence": 0.0,
+            "rejected": false,
+            "rejection_reason": null,
+            "evidence_ids": []
+          }
+        ]
+      },
+      {
+        "step": "check",
+        "hypothesis_id": "H1",
+        "check_type": "task_run_history",
+        "status": "REFUTES",
+        "summary": "Airflow daily_pipeline: 1 runs, states={'success': 1} No failed runs found.",
+        "evidence_ids": [
+          "ev_task_d8356cc2f8d3"
+        ],
+        "source_kind": "topology",
+        "weight_name": "weak_refute",
+        "weight_value": -0.25
+      },
+      {
+        "step": "check",
+        "hypothesis_id": "H1",
+        "check_type": "change_correlation",
+        "status": "SUPPORTS",
+        "summary": "Found 1 recent changes for component=any in last 2m.",
+        "evidence_ids": [
+          "ev_change_505dbc1d444a"
+        ],
+        "source_kind": "changes",
+        "weight_name": "change_correlation",
+        "weight_value": 0.5
+      },
+      {
+        "step": "check",
+        "hypothesis_id": "H1",
+        "check_type": "code_diff_correlation",
+        "status": "REFUTES",
+        "summary": "Found 0 code commits in the last 2m. No correlated code commit found.",
+        "evidence_ids": [
+          "ev_codediff_30c54849a048"
+        ],
+        "source_kind": "changes",
+        "weight_name": "weak_refute",
+        "weight_value": -0.25
+      },
+      {
+        "step": "check",
+        "hypothesis_id": "H1",
+        "check_type": "dependency_health",
+        "status": "UNAVAILABLE",
+        "summary": "Unknown component kind",
+        "evidence_ids": [],
+        "source_kind": "topology",
+        "weight_name": "dependency_health_failure",
+        "weight_value": 0.0
+      },
+      {
+        "step": "check",
+        "hypothesis_id": "H2",
+        "check_type": "log_pattern",
+        "status": "UNAVAILABLE",
+        "summary": "No matching log lines found in window.",
+        "evidence_ids": [
+          "ev_log_10285a346256"
+        ],
+        "source_kind": "logs",
+        "weight_name": "log_error_pattern",
+        "weight_value": 0.0
+      },
+      {
+        "step": "check",
+        "hypothesis_id": "H2",
+        "check_type": "dependency_health",
+        "status": "UNAVAILABLE",
+        "summary": "Unknown component kind",
+        "evidence_ids": [],
+        "source_kind": "topology",
+        "weight_name": "dependency_health_failure",
+        "weight_value": 0.0
+      },
+      {
+        "step": "check",
+        "hypothesis_id": "H2",
+        "check_type": "change_correlation",
+        "status": "SUPPORTS",
+        "summary": "Found 1 recent changes for component=serving_api in last 2m.",
+        "evidence_ids": [
+          "ev_change_99f2f1b58f36"
+        ],
+        "source_kind": "changes",
+        "weight_name": "change_correlation",
+        "weight_value": 0.5
+      },
+      {
+        "step": "check",
+        "hypothesis_id": "H2",
+        "check_type": "code_diff_correlation",
+        "status": "REFUTES",
+        "summary": "Found 0 code commits in the last 2m. No correlated code commit found.",
+        "evidence_ids": [
+          "ev_codediff_8b86dfe83b0f"
+        ],
+        "source_kind": "changes",
+        "weight_name": "weak_refute",
+        "weight_value": -0.25
+      },
+      {
+        "step": "check",
+        "hypothesis_id": "H3",
+        "check_type": "change_correlation",
+        "status": "SUPPORTS",
+        "summary": "Found 1 recent changes for component=serving_api in last 2m.",
+        "evidence_ids": [
+          "ev_change_2e717535e145"
+        ],
+        "source_kind": "changes",
+        "weight_name": "change_correlation",
+        "weight_value": 0.5
+      },
+      {
+        "step": "check",
+        "hypothesis_id": "H3",
+        "check_type": "log_pattern",
+        "status": "UNAVAILABLE",
+        "summary": "No matching log lines found in window.",
+        "evidence_ids": [
+          "ev_log_fccfd57e080d"
+        ],
+        "source_kind": "logs",
+        "weight_name": "log_error_pattern",
+        "weight_value": 0.0
+      },
+      {
+        "step": "check",
+        "hypothesis_id": "H3",
+        "check_type": "code_diff_correlation",
+        "status": "REFUTES",
+        "summary": "Found 0 code commits in the last 2m. No correlated code commit found.",
+        "evidence_ids": [
+          "ev_codediff_86e766ced302"
+        ],
+        "source_kind": "changes",
+        "weight_name": "weak_refute",
+        "weight_value": -0.25
+      },
+      {
+        "step": "check",
+        "hypothesis_id": "H3",
+        "check_type": "dependency_health",
+        "status": "UNAVAILABLE",
+        "summary": "Unknown component kind",
+        "evidence_ids": [],
+        "source_kind": "topology",
+        "weight_name": "dependency_health_failure",
+        "weight_value": 0.0
+      },
+      {
+        "step": "check",
+        "hypothesis_id": "H4",
+        "check_type": "log_pattern",
+        "status": "SUPPORTS",
+        "summary": "Found 7 log lines matching pattern in window.",
+        "evidence_ids": [
+          "ev_log_e1c8974ffe3e"
+        ],
+        "source_kind": "logs",
+        "weight_name": "log_error_pattern",
+        "weight_value": 0.35
+      },
+      {
+        "step": "check",
+        "hypothesis_id": "H4",
+        "check_type": "task_run_history",
+        "status": "REFUTES",
+        "summary": "Airflow daily_pipeline: 1 runs, states={'success': 1} No failed runs found.",
+        "evidence_ids": [
+          "ev_task_177f1e93dc4d"
+        ],
+        "source_kind": "topology",
+        "weight_name": "weak_refute",
+        "weight_value": -0.25
+      },
+      {
+        "step": "check",
+        "hypothesis_id": "H4",
+        "check_type": "change_correlation",
+        "status": "SUPPORTS",
+        "summary": "Found 1 recent changes for component=any in last 2m.",
+        "evidence_ids": [
+          "ev_change_fe91cd6223ea"
+        ],
+        "source_kind": "changes",
+        "weight_name": "change_correlation",
+        "weight_value": 0.5
+      },
+      {
+        "step": "check",
+        "hypothesis_id": "H4",
+        "check_type": "code_diff_correlation",
+        "status": "REFUTES",
+        "summary": "Found 0 code commits in the last 2m. No correlated code commit found.",
+        "evidence_ids": [
+          "ev_codediff_edbbfdc22bad"
+        ],
+        "source_kind": "changes",
+        "weight_name": "weak_refute",
+        "weight_value": -0.25
+      },
+      {
+        "step": "check",
+        "hypothesis_id": "H5",
+        "check_type": "dependency_health",
+        "status": "UNAVAILABLE",
+        "summary": "Unknown component kind",
+        "evidence_ids": [],
+        "source_kind": "topology",
+        "weight_name": "dependency_health_failure",
+        "weight_value": 0.0
+      },
+      {
+        "step": "check",
+        "hypothesis_id": "H5",
+        "check_type": "resource_saturation",
+        "status": "REFUTES",
+        "summary": "Resource db_connections=1.0 threshold=90.0 -> normal",
+        "evidence_ids": [
+          "ev_res_5dc10fab11d3"
+        ],
+        "source_kind": "metrics",
+        "weight_name": "weak_refute",
+        "weight_value": -0.25
+      },
+      {
+        "step": "check",
+        "hypothesis_id": "H5",
+        "check_type": "log_pattern",
+        "status": "UNAVAILABLE",
+        "summary": "No matching log lines found in window.",
+        "evidence_ids": [
+          "ev_log_570d7a93ec19"
+        ],
+        "source_kind": "logs",
+        "weight_name": "log_error_pattern",
+        "weight_value": 0.0
+      },
+      {
+        "step": "check",
+        "hypothesis_id": "H5",
+        "check_type": "change_correlation",
+        "status": "SUPPORTS",
+        "summary": "Found 1 recent changes for component=any in last 2m.",
+        "evidence_ids": [
+          "ev_change_8273da32bcad"
+        ],
+        "source_kind": "changes",
+        "weight_name": "change_correlation",
+        "weight_value": 0.5
+      },
+      {
+        "step": "score",
+        "round": 0,
+        "explanation": {
+          "ranked": [
+            {
+              "hypothesis_id": "H4",
+              "component": "dbt_runner",
+              "mechanism": "A transformation definition or SQL error prevented successful model execution.",
+              "score": 0.35,
+              "confidence": 0.250615
+            },
+            {
+              "hypothesis_id": "H2",
+              "component": "serving_api",
+              "mechanism": "An upstream API returned errors or rate limits and disrupted ingestion.",
+              "score": 0.25,
+              "confidence": 0.188331
+            },
+            {
+              "hypothesis_id": "H3",
+              "component": "serving_api",
+              "mechanism": "An upstream schema or payload contract changed and broke a downstream expectation.",
+              "score": 0.25,
+              "confidence": 0.188331
+            },
+            {
+              "hypothesis_id": "H5",
+              "component": "postgres_warehouse",
+              "mechanism": "A backing service or database dependency degraded or was misconfigured.",
+              "score": 0.25,
+              "confidence": 0.188331
+            },
+            {
+              "hypothesis_id": "H_UNKNOWN",
+              "component": "unknown",
+              "mechanism": "Insufficient evidence to support a specific root cause.",
+              "score": 0.0,
+              "confidence": 0.092196
+            },
+            {
+              "hypothesis_id": "H1",
+              "component": "airflow_scheduler",
+              "mechanism": "Orchestration or scheduling stalled the pipeline, leaving downstream data unrefreshed.",
+              "score": 0.0,
+              "confidence": 0.092196
+            }
+          ],
+          "per_hypothesis": {
+            "H1": {
+              "score": 0.0,
+              "prior": 0.0,
+              "source_contributions": {
+                "topology": {
+                  "best_support": 0.0,
+                  "best_refute": -0.25,
+                  "net": -0.25,
+                  "evidence_count": 1
+                },
+                "changes": {
+                  "best_support": 0.5,
+                  "best_refute": -0.25,
+                  "net": 0.25,
+                  "evidence_count": 2
+                }
+              },
+              "independent_support_sources": 1,
+              "independent_refute_sources": 2
+            },
+            "H2": {
+              "score": 0.25,
+              "prior": 0.0,
+              "source_contributions": {
+                "changes": {
+                  "best_support": 0.5,
+                  "best_refute": -0.25,
+                  "net": 0.25,
+                  "evidence_count": 2
+                }
+              },
+              "independent_support_sources": 1,
+              "independent_refute_sources": 1
+            },
+            "H3": {
+              "score": 0.25,
+              "prior": 0.0,
+              "source_contributions": {
+                "changes": {
+                  "best_support": 0.5,
+                  "best_refute": -0.25,
+                  "net": 0.25,
+                  "evidence_count": 2
+                }
+              },
+              "independent_support_sources": 1,
+              "independent_refute_sources": 1
+            },
+            "H4": {
+              "score": 0.35,
+              "prior": 0.0,
+              "source_contributions": {
+                "logs": {
+                  "best_support": 0.35,
+                  "best_refute": 0.0,
+                  "net": 0.35,
+                  "evidence_count": 1
+                },
+                "topology": {
+                  "best_support": 0.0,
+                  "best_refute": -0.25,
+                  "net": -0.25,
+                  "evidence_count": 1
+                },
+                "changes": {
+                  "best_support": 0.5,
+                  "best_refute": -0.25,
+                  "net": 0.25,
+                  "evidence_count": 2
+                }
+              },
+              "independent_support_sources": 2,
+              "independent_refute_sources": 2
+            },
+            "H5": {
+              "score": 0.25,
+              "prior": 0.0,
+              "source_contributions": {
+                "metrics": {
+                  "best_support": 0.0,
+                  "best_refute": -0.25,
+                  "net": -0.25,
+                  "evidence_count": 1
+                },
+                "changes": {
+                  "best_support": 0.5,
+                  "best_refute": 0.0,
+                  "net": 0.5,
+                  "evidence_count": 1
+                }
+              },
+              "independent_support_sources": 1,
+              "independent_refute_sources": 1
+            },
+            "H_UNKNOWN": {
+              "score": 0.0,
+              "source_contributions": {},
+              "independent_support_sources": 0,
+              "independent_refute_sources": 0,
+              "notes": [
+                "Fixed-score fallback hypothesis."
+              ]
+            }
+          },
+          "top_hypothesis_id": "H4",
+          "unknown_score": 0.0,
+          "margin_over_unknown": 0.35,
+          "inconclusive": true,
+          "rules": {
+            "softmax_temperature": 0.35,
+            "min_score_for_diagnosis": 0.55,
+            "min_margin_over_unknown": 0.1,
+            "min_independent_sources_for_confident": 2,
+            "max_confidence_when_single_source": 0.5,
+            "inconclusive_below_confidence": 0.45
+          }
+        }
+      },
+      {
+        "step": "refine",
+        "missing_evidence": [],
+        "rejected": [],
+        "added_checks": 0,
+        "added_hypotheses": 0
+      },
+      {
+        "step": "check",
+        "hypothesis_id": "H1",
+        "check_type": "task_run_history",
+        "status": "REFUTES",
+        "summary": "Airflow daily_pipeline: 1 runs, states={'success': 1} No failed runs found.",
+        "evidence_ids": [
+          "ev_task_d8356cc2f8d3"
+        ],
+        "source_kind": "topology",
+        "weight_name": "weak_refute",
+        "weight_value": -0.25
+      },
+      {
+        "step": "check",
+        "hypothesis_id": "H1",
+        "check_type": "change_correlation",
+        "status": "SUPPORTS",
+        "summary": "Found 1 recent changes for component=any in last 2m.",
+        "evidence_ids": [
+          "ev_change_7b1cd853c6c9"
+        ],
+        "source_kind": "changes",
+        "weight_name": "change_correlation",
+        "weight_value": 0.5
+      },
+      {
+        "step": "check",
+        "hypothesis_id": "H1",
+        "check_type": "code_diff_correlation",
+        "status": "REFUTES",
+        "summary": "Found 0 code commits in the last 2m. No correlated code commit found.",
+        "evidence_ids": [
+          "ev_codediff_30c54849a048"
+        ],
+        "source_kind": "changes",
+        "weight_name": "weak_refute",
+        "weight_value": -0.25
+      },
+      {
+        "step": "check",
+        "hypothesis_id": "H1",
+        "check_type": "dependency_health",
+        "status": "UNAVAILABLE",
+        "summary": "Unknown component kind",
+        "evidence_ids": [],
+        "source_kind": "topology",
+        "weight_name": "dependency_health_failure",
+        "weight_value": 0.0
+      },
+      {
+        "step": "check",
+        "hypothesis_id": "H2",
+        "check_type": "log_pattern",
+        "status": "UNAVAILABLE",
+        "summary": "No matching log lines found in window.",
+        "evidence_ids": [
+          "ev_log_a5fc612d899b"
+        ],
+        "source_kind": "logs",
+        "weight_name": "log_error_pattern",
+        "weight_value": 0.0
+      },
+      {
+        "step": "check",
+        "hypothesis_id": "H2",
+        "check_type": "dependency_health",
+        "status": "UNAVAILABLE",
+        "summary": "Unknown component kind",
+        "evidence_ids": [],
+        "source_kind": "topology",
+        "weight_name": "dependency_health_failure",
+        "weight_value": 0.0
+      },
+      {
+        "step": "check",
+        "hypothesis_id": "H2",
+        "check_type": "change_correlation",
+        "status": "SUPPORTS",
+        "summary": "Found 1 recent changes for component=serving_api in last 2m.",
+        "evidence_ids": [
+          "ev_change_4eb91153101b"
+        ],
+        "source_kind": "changes",
+        "weight_name": "change_correlation",
+        "weight_value": 0.5
+      },
+      {
+        "step": "check",
+        "hypothesis_id": "H2",
+        "check_type": "code_diff_correlation",
+        "status": "REFUTES",
+        "summary": "Found 0 code commits in the last 2m. No correlated code commit found.",
+        "evidence_ids": [
+          "ev_codediff_8b86dfe83b0f"
+        ],
+        "source_kind": "changes",
+        "weight_name": "weak_refute",
+        "weight_value": -0.25
+      },
+      {
+        "step": "check",
+        "hypothesis_id": "H3",
+        "check_type": "change_correlation",
+        "status": "SUPPORTS",
+        "summary": "Found 1 recent changes for component=serving_api in last 2m.",
+        "evidence_ids": [
+          "ev_change_06bc11cddc33"
+        ],
+        "source_kind": "changes",
+        "weight_name": "change_correlation",
+        "weight_value": 0.5
+      },
+      {
+        "step": "check",
+        "hypothesis_id": "H3",
+        "check_type": "log_pattern",
+        "status": "UNAVAILABLE",
+        "summary": "No matching log lines found in window.",
+        "evidence_ids": [
+          "ev_log_2636457861e4"
+        ],
+        "source_kind": "logs",
+        "weight_name": "log_error_pattern",
+        "weight_value": 0.0
+      },
+      {
+        "step": "check",
+        "hypothesis_id": "H3",
+        "check_type": "code_diff_correlation",
+        "status": "REFUTES",
+        "summary": "Found 0 code commits in the last 2m. No correlated code commit found.",
+        "evidence_ids": [
+          "ev_codediff_86e766ced302"
+        ],
+        "source_kind": "changes",
+        "weight_name": "weak_refute",
+        "weight_value": -0.25
+      },
+      {
+        "step": "check",
+        "hypothesis_id": "H3",
+        "check_type": "dependency_health",
+        "status": "UNAVAILABLE",
+        "summary": "Unknown component kind",
+        "evidence_ids": [],
+        "source_kind": "topology",
+        "weight_name": "dependency_health_failure",
+        "weight_value": 0.0
+      },
+      {
+        "step": "check",
+        "hypothesis_id": "H4",
+        "check_type": "log_pattern",
+        "status": "SUPPORTS",
+        "summary": "Found 7 log lines matching pattern in window.",
+        "evidence_ids": [
+          "ev_log_30187fbac610"
+        ],
+        "source_kind": "logs",
+        "weight_name": "log_error_pattern",
+        "weight_value": 0.35
+      },
+      {
+        "step": "check",
+        "hypothesis_id": "H4",
+        "check_type": "task_run_history",
+        "status": "REFUTES",
+        "summary": "Airflow daily_pipeline: 1 runs, states={'success': 1} No failed runs found.",
+        "evidence_ids": [
+          "ev_task_177f1e93dc4d"
+        ],
+        "source_kind": "topology",
+        "weight_name": "weak_refute",
+        "weight_value": -0.25
+      },
+      {
+        "step": "check",
+        "hypothesis_id": "H4",
+        "check_type": "change_correlation",
+        "status": "SUPPORTS",
+        "summary": "Found 1 recent changes for component=any in last 2m.",
+        "evidence_ids": [
+          "ev_change_274eb5d7f5d1"
+        ],
+        "source_kind": "changes",
+        "weight_name": "change_correlation",
+        "weight_value": 0.5
+      },
+      {
+        "step": "check",
+        "hypothesis_id": "H4",
+        "check_type": "code_diff_correlation",
+        "status": "REFUTES",
+        "summary": "Found 0 code commits in the last 2m. No correlated code commit found.",
+        "evidence_ids": [
+          "ev_codediff_edbbfdc22bad"
+        ],
+        "source_kind": "changes",
+        "weight_name": "weak_refute",
+        "weight_value": -0.25
+      },
+      {
+        "step": "check",
+        "hypothesis_id": "H5",
+        "check_type": "dependency_health",
+        "status": "UNAVAILABLE",
+        "summary": "Unknown component kind",
+        "evidence_ids": [],
+        "source_kind": "topology",
+        "weight_name": "dependency_health_failure",
+        "weight_value": 0.0
+      },
+      {
+        "step": "check",
+        "hypothesis_id": "H5",
+        "check_type": "resource_saturation",
+        "status": "REFUTES",
+        "summary": "Resource db_connections=1.0 threshold=90.0 -> normal",
+        "evidence_ids": [
+          "ev_res_5dc10fab11d3"
+        ],
+        "source_kind": "metrics",
+        "weight_name": "weak_refute",
+        "weight_value": -0.25
+      },
+      {
+        "step": "check",
+        "hypothesis_id": "H5",
+        "check_type": "log_pattern",
+        "status": "UNAVAILABLE",
+        "summary": "No matching log lines found in window.",
+        "evidence_ids": [
+          "ev_log_c9e95bfd8a55"
+        ],
+        "source_kind": "logs",
+        "weight_name": "log_error_pattern",
+        "weight_value": 0.0
+      },
+      {
+        "step": "check",
+        "hypothesis_id": "H5",
+        "check_type": "change_correlation",
+        "status": "SUPPORTS",
+        "summary": "Found 1 recent changes for component=any in last 2m.",
+        "evidence_ids": [
+          "ev_change_dac68c6e7500"
+        ],
+        "source_kind": "changes",
+        "weight_name": "change_correlation",
+        "weight_value": 0.5
+      },
+      {
+        "step": "score",
+        "round": 1,
+        "explanation": {
+          "ranked": [
+            {
+              "hypothesis_id": "H4",
+              "component": "dbt_runner",
+              "mechanism": "A transformation definition or SQL error prevented successful model execution.",
+              "score": 0.35,
+              "confidence": 0.250615
+            },
+            {
+              "hypothesis_id": "H2",
+              "component": "serving_api",
+              "mechanism": "An upstream API returned errors or rate limits and disrupted ingestion.",
+              "score": 0.25,
+              "confidence": 0.188331
+            },
+            {
+              "hypothesis_id": "H3",
+              "component": "serving_api",
+              "mechanism": "An upstream schema or payload contract changed and broke a downstream expectation.",
+              "score": 0.25,
+              "confidence": 0.188331
+            },
+            {
+              "hypothesis_id": "H5",
+              "component": "postgres_warehouse",
+              "mechanism": "A backing service or database dependency degraded or was misconfigured.",
+              "score": 0.25,
+              "confidence": 0.188331
+            },
+            {
+              "hypothesis_id": "H_UNKNOWN",
+              "component": "unknown",
+              "mechanism": "Insufficient evidence to support a specific root cause.",
+              "score": 0.0,
+              "confidence": 0.092196
+            },
+            {
+              "hypothesis_id": "H1",
+              "component": "airflow_scheduler",
+              "mechanism": "Orchestration or scheduling stalled the pipeline, leaving downstream data unrefreshed.",
+              "score": 0.0,
+              "confidence": 0.092196
+            }
+          ],
+          "per_hypothesis": {
+            "H1": {
+              "score": 0.0,
+              "prior": 0.0,
+              "source_contributions": {
+                "topology": {
+                  "best_support": 0.0,
+                  "best_refute": -0.25,
+                  "net": -0.25,
+                  "evidence_count": 2
+                },
+                "changes": {
+                  "best_support": 0.5,
+                  "best_refute": -0.25,
+                  "net": 0.25,
+                  "evidence_count": 4
+                }
+              },
+              "independent_support_sources": 1,
+              "independent_refute_sources": 2
+            },
+            "H2": {
+              "score": 0.25,
+              "prior": 0.0,
+              "source_contributions": {
+                "changes": {
+                  "best_support": 0.5,
+                  "best_refute": -0.25,
+                  "net": 0.25,
+                  "evidence_count": 4
+                }
+              },
+              "independent_support_sources": 1,
+              "independent_refute_sources": 1
+            },
+            "H3": {
+              "score": 0.25,
+              "prior": 0.0,
+              "source_contributions": {
+                "changes": {
+                  "best_support": 0.5,
+                  "best_refute": -0.25,
+                  "net": 0.25,
+                  "evidence_count": 4
+                }
+              },
+              "independent_support_sources": 1,
+              "independent_refute_sources": 1
+            },
+            "H4": {
+              "score": 0.35,
+              "prior": 0.0,
+              "source_contributions": {
+                "logs": {
+                  "best_support": 0.35,
+                  "best_refute": 0.0,
+                  "net": 0.35,
+                  "evidence_count": 2
+                },
+                "topology": {
+                  "best_support": 0.0,
+                  "best_refute": -0.25,
+                  "net": -0.25,
+                  "evidence_count": 2
+                },
+                "changes": {
+                  "best_support": 0.5,
+                  "best_refute": -0.25,
+                  "net": 0.25,
+                  "evidence_count": 4
+                }
+              },
+              "independent_support_sources": 2,
+              "independent_refute_sources": 2
+            },
+            "H5": {
+              "score": 0.25,
+              "prior": 0.0,
+              "source_contributions": {
+                "metrics": {
+                  "best_support": 0.0,
+                  "best_refute": -0.25,
+                  "net": -0.25,
+                  "evidence_count": 2
+                },
+                "changes": {
+                  "best_support": 0.5,
+                  "best_refute": 0.0,
+                  "net": 0.5,
+                  "evidence_count": 2
+                }
+              },
+              "independent_support_sources": 1,
+              "independent_refute_sources": 1
+            },
+            "H_UNKNOWN": {
+              "score": 0.0,
+              "source_contributions": {},
+              "independent_support_sources": 0,
+              "independent_refute_sources": 0,
+              "notes": [
+                "Fixed-score fallback hypothesis."
+              ]
+            }
+          },
+          "top_hypothesis_id": "H4",
+          "unknown_score": 0.0,
+          "margin_over_unknown": 0.35,
+          "inconclusive": true,
+          "rules": {
+            "softmax_temperature": 0.35,
+            "min_score_for_diagnosis": 0.55,
+            "min_margin_over_unknown": 0.1,
+            "min_independent_sources_for_confident": 2,
+            "max_confidence_when_single_source": 0.5,
+            "inconclusive_below_confidence": 0.45
+          }
+        }
+      },
+      {
+        "step": "refine",
+        "missing_evidence": [],
+        "rejected": [],
+        "added_checks": 0,
+        "added_hypotheses": 0
+      },
+      {
+        "step": "score",
+        "round": 2,
+        "explanation": {
+          "ranked": [
+            {
+              "hypothesis_id": "H4",
+              "component": "dbt_runner",
+              "mechanism": "A transformation definition or SQL error prevented successful model execution.",
+              "score": 0.35,
+              "confidence": 0.250615
+            },
+            {
+              "hypothesis_id": "H2",
+              "component": "serving_api",
+              "mechanism": "An upstream API returned errors or rate limits and disrupted ingestion.",
+              "score": 0.25,
+              "confidence": 0.188331
+            },
+            {
+              "hypothesis_id": "H3",
+              "component": "serving_api",
+              "mechanism": "An upstream schema or payload contract changed and broke a downstream expectation.",
+              "score": 0.25,
+              "confidence": 0.188331
+            },
+            {
+              "hypothesis_id": "H5",
+              "component": "postgres_warehouse",
+              "mechanism": "A backing service or database dependency degraded or was misconfigured.",
+              "score": 0.25,
+              "confidence": 0.188331
+            },
+            {
+              "hypothesis_id": "H_UNKNOWN",
+              "component": "unknown",
+              "mechanism": "Insufficient evidence to support a specific root cause.",
+              "score": 0.0,
+              "confidence": 0.092196
+            },
+            {
+              "hypothesis_id": "H1",
+              "component": "airflow_scheduler",
+              "mechanism": "Orchestration or scheduling stalled the pipeline, leaving downstream data unrefreshed.",
+              "score": 0.0,
+              "confidence": 0.092196
+            }
+          ],
+          "per_hypothesis": {
+            "H1": {
+              "score": 0.0,
+              "prior": 0.0,
+              "source_contributions": {
+                "topology": {
+                  "best_support": 0.0,
+                  "best_refute": -0.25,
+                  "net": -0.25,
+                  "evidence_count": 2
+                },
+                "changes": {
+                  "best_support": 0.5,
+                  "best_refute": -0.25,
+                  "net": 0.25,
+                  "evidence_count": 4
+                }
+              },
+              "independent_support_sources": 1,
+              "independent_refute_sources": 2
+            },
+            "H2": {
+              "score": 0.25,
+              "prior": 0.0,
+              "source_contributions": {
+                "changes": {
+                  "best_support": 0.5,
+                  "best_refute": -0.25,
+                  "net": 0.25,
+                  "evidence_count": 4
+                }
+              },
+              "independent_support_sources": 1,
+              "independent_refute_sources": 1
+            },
+            "H3": {
+              "score": 0.25,
+              "prior": 0.0,
+              "source_contributions": {
+                "changes": {
+                  "best_support": 0.5,
+                  "best_refute": -0.25,
+                  "net": 0.25,
+                  "evidence_count": 4
+                }
+              },
+              "independent_support_sources": 1,
+              "independent_refute_sources": 1
+            },
+            "H4": {
+              "score": 0.35,
+              "prior": 0.0,
+              "source_contributions": {
+                "logs": {
+                  "best_support": 0.35,
+                  "best_refute": 0.0,
+                  "net": 0.35,
+                  "evidence_count": 2
+                },
+                "topology": {
+                  "best_support": 0.0,
+                  "best_refute": -0.25,
+                  "net": -0.25,
+                  "evidence_count": 2
+                },
+                "changes": {
+                  "best_support": 0.5,
+                  "best_refute": -0.25,
+                  "net": 0.25,
+                  "evidence_count": 4
+                }
+              },
+              "independent_support_sources": 2,
+              "independent_refute_sources": 2
+            },
+            "H5": {
+              "score": 0.25,
+              "prior": 0.0,
+              "source_contributions": {
+                "metrics": {
+                  "best_support": 0.0,
+                  "best_refute": -0.25,
+                  "net": -0.25,
+                  "evidence_count": 2
+                },
+                "changes": {
+                  "best_support": 0.5,
+                  "best_refute": 0.0,
+                  "net": 0.5,
+                  "evidence_count": 2
+                }
+              },
+              "independent_support_sources": 1,
+              "independent_refute_sources": 1
+            },
+            "H_UNKNOWN": {
+              "score": 0.0,
+              "source_contributions": {},
+              "independent_support_sources": 0,
+              "independent_refute_sources": 0,
+              "notes": [
+                "Fixed-score fallback hypothesis."
+              ]
+            }
+          },
+          "top_hypothesis_id": "H4",
+          "unknown_score": 0.0,
+          "margin_over_unknown": 0.35,
+          "inconclusive": true,
+          "rules": {
+            "softmax_temperature": 0.35,
+            "min_score_for_diagnosis": 0.55,
+            "min_margin_over_unknown": 0.1,
+            "min_independent_sources_for_confident": 2,
+            "max_confidence_when_single_source": 0.5,
+            "inconclusive_below_confidence": 0.45
+          }
+        }
+      }
+    ],
+    "error": null
+  },
+  "decision_trace": [
+    {
+      "step": "detect",
+      "result": {
+        "verdict": "REAL",
+        "severity": "medium",
+        "failure_domains": [
+          "pipeline_failure",
+          "api_failure_rate_limit_or_dependency"
+        ],
+        "summary": "alert=PipelineFreshnessWarning; service=serving_api; table=marts.mart_orders_daily; severity=low; summary=Transient mart freshness above soft threshold; description=A mart table briefly exceeded the soft freshness warning threshold.",
+        "evidence_ids": [
+          "ev_detect_inc_20261224171112_1adeea2e",
+          "ev_detect_signals_inc_20261224171112_1adeea2e"
+        ],
+        "downstream_impact": "none",
+        "confidence": 0.7
+      }
+    },
+    {
+      "step": "triage",
+      "summary": {
+        "seeds": 2,
+        "neighborhood": 11,
+        "blast_radius": 2,
+        "alerts": 2,
+        "log_samples": 1,
+        "dag_runs": 10,
+        "changes": 2,
+        "schemas": 0,
+        "data_stats": 0
+      }
+    },
+    {
+      "step": "hypothesize",
+      "count": 5,
+      "hypotheses": [
+        {
+          "hypothesis_id": "H1",
+          "component": "airflow_scheduler",
+          "failure_domain": "pipeline_failure",
+          "mechanism": "Orchestration or scheduling stalled the pipeline, leaving downstream data unrefreshed.",
+          "causal_chain": [
+            "orchestration stall",
+            "downstream artifacts not refreshed",
+            "alert=PipelineFreshnessWarning; service=serving_api; table=marts.mart_orders_daily; severity=low; summary=Transient mart freshness above soft threshold; descrip"
+          ],
+          "disconfirming_check": "Healthy dependency signals, no correlated changes, and passing data checks.",
+          "checks": [
+            {
+              "check_type": "task_run_history",
+              "params": {
+                "dag_id": "daily_pipeline"
+              },
+              "purpose": "Test pipeline_failure hypothesis",
+              "expected": "either"
+            },
+            {
+              "check_type": "change_correlation",
+              "params": {
+                "component": null,
+                "window_minutes": 120
+              },
+              "purpose": "Test pipeline_failure hypothesis",
+              "expected": "either"
+            },
+            {
+              "check_type": "code_diff_correlation",
+              "params": {
+                "window_minutes": 120
+              },
+              "purpose": "Test pipeline_failure hypothesis",
+              "expected": "either"
+            },
+            {
+              "check_type": "dependency_health",
+              "params": {
+                "component": "airflow_scheduler"
+              },
+              "purpose": "Test pipeline_failure hypothesis",
+              "expected": "either"
+            }
+          ],
+          "prior": 0.0,
+          "source": "llm",
+          "score": 0.0,
+          "confidence": 0.0,
+          "rejected": false,
+          "rejection_reason": null,
+          "evidence_ids": []
+        },
+        {
+          "hypothesis_id": "H2",
+          "component": "serving_api",
+          "failure_domain": "api_failure_rate_limit_or_dependency",
+          "mechanism": "An upstream API returned errors or rate limits and disrupted ingestion.",
+          "causal_chain": [
+            "upstream API errors",
+            "ingestion failure",
+            "alert=PipelineFreshnessWarning; service=serving_api; table=marts.mart_orders_daily; severity=low; summary=Transient mart freshness above soft threshold; descrip"
+          ],
+          "disconfirming_check": "Healthy dependency signals, no correlated changes, and passing data checks.",
+          "checks": [
+            {
+              "check_type": "log_pattern",
+              "params": {
+                "service": "serving-api",
+                "pattern": "error",
+                "window_minutes": 120
+              },
+              "purpose": "Test api_failure_rate_limit_or_dependency hypothesis",
+              "expected": "either"
+            },
+            {
+              "check_type": "dependency_health",
+              "params": {
+                "component": "serving_api"
+              },
+              "purpose": "Test api_failure_rate_limit_or_dependency hypothesis",
+              "expected": "either"
+            },
+            {
+              "check_type": "change_correlation",
+              "params": {
+                "component": "serving_api",
+                "window_minutes": 120
+              },
+              "purpose": "Test api_failure_rate_limit_or_dependency hypothesis",
+              "expected": "either"
+            },
+            {
+              "check_type": "code_diff_correlation",
+              "params": {
+                "window_minutes": 120
+              },
+              "purpose": "Test api_failure_rate_limit_or_dependency hypothesis",
+              "expected": "either"
+            }
+          ],
+          "prior": 0.0,
+          "source": "llm",
+          "score": 0.0,
+          "confidence": 0.0,
+          "rejected": false,
+          "rejection_reason": null,
+          "evidence_ids": []
+        },
+        {
+          "hypothesis_id": "H3",
+          "component": "serving_api",
+          "failure_domain": "schema_or_contract_change",
+          "mechanism": "An upstream schema or payload contract changed and broke a downstream expectation.",
+          "causal_chain": [
+            "upstream contract change",
+            "schema or column mismatch",
+            "alert=PipelineFreshnessWarning; service=serving_api; table=marts.mart_orders_daily; severity=low; summary=Transient mart freshness above soft threshold; descrip"
+          ],
+          "disconfirming_check": "Healthy dependency signals, no correlated changes, and passing data checks.",
+          "checks": [
+            {
+              "check_type": "change_correlation",
+              "params": {
+                "component": "serving_api",
+                "window_minutes": 120
+              },
+              "purpose": "Test schema_or_contract_change hypothesis",
+              "expected": "either"
+            },
+            {
+              "check_type": "log_pattern",
+              "params": {
+                "service": "serving-api",
+                "pattern": "error",
+                "window_minutes": 120
+              },
+              "purpose": "Test schema_or_contract_change hypothesis",
+              "expected": "either"
+            },
+            {
+              "check_type": "code_diff_correlation",
+              "params": {
+                "window_minutes": 120
+              },
+              "purpose": "Test schema_or_contract_change hypothesis",
+              "expected": "either"
+            },
+            {
+              "check_type": "dependency_health",
+              "params": {
+                "component": "serving_api"
+              },
+              "purpose": "Test schema_or_contract_change hypothesis",
+              "expected": "either"
+            }
+          ],
+          "prior": 0.0,
+          "source": "llm",
+          "score": 0.0,
+          "confidence": 0.0,
+          "rejected": false,
+          "rejection_reason": null,
+          "evidence_ids": []
+        },
+        {
+          "hypothesis_id": "H4",
+          "component": "dbt_runner",
+          "failure_domain": "sql_or_transformation_error",
+          "mechanism": "A transformation definition or SQL error prevented successful model execution.",
+          "causal_chain": [
+            "transformation defect",
+            "task or model failure",
+            "alert=PipelineFreshnessWarning; service=serving_api; table=marts.mart_orders_daily; severity=low; summary=Transient mart freshness above soft threshold; descrip"
+          ],
+          "disconfirming_check": "Healthy dependency signals, no correlated changes, and passing data checks.",
+          "checks": [
+            {
+              "check_type": "log_pattern",
+              "params": {
+                "service": "airflow-scheduler",
+                "pattern": "error",
+                "window_minutes": 120
+              },
+              "purpose": "Test sql_or_transformation_error hypothesis",
+              "expected": "either"
+            },
+            {
+              "check_type": "task_run_history",
+              "params": {
+                "dag_id": "daily_pipeline"
+              },
+              "purpose": "Test sql_or_transformation_error hypothesis",
+              "expected": "either"
+            },
+            {
+              "check_type": "change_correlation",
+              "params": {
+                "component": null,
+                "window_minutes": 120
+              },
+              "purpose": "Test sql_or_transformation_error hypothesis",
+              "expected": "either"
+            },
+            {
+              "check_type": "code_diff_correlation",
+              "params": {
+                "window_minutes": 120
+              },
+              "purpose": "Test sql_or_transformation_error hypothesis",
+              "expected": "either"
+            }
+          ],
+          "prior": 0.0,
+          "source": "llm",
+          "score": 0.0,
+          "confidence": 0.0,
+          "rejected": false,
+          "rejection_reason": null,
+          "evidence_ids": []
+        },
+        {
+          "hypothesis_id": "H5",
+          "component": "postgres_warehouse",
+          "failure_domain": "service_degradation_or_misconfiguration",
+          "mechanism": "A backing service or database dependency degraded or was misconfigured.",
+          "causal_chain": [
+            "dependency degradation",
+            "failed queries or requests",
+            "alert=PipelineFreshnessWarning; service=serving_api; table=marts.mart_orders_daily; severity=low; summary=Transient mart freshness above soft threshold; descrip"
+          ],
+          "disconfirming_check": "Healthy dependency signals, no correlated changes, and passing data checks.",
+          "checks": [
+            {
+              "check_type": "dependency_health",
+              "params": {
+                "component": "postgres_warehouse"
+              },
+              "purpose": "Test service_degradation_or_misconfiguration hypothesis",
+              "expected": "either"
+            },
+            {
+              "check_type": "resource_saturation",
+              "params": {
+                "metric": "db_connections"
+              },
+              "purpose": "Test service_degradation_or_misconfiguration hypothesis",
+              "expected": "either"
+            },
+            {
+              "check_type": "log_pattern",
+              "params": {
+                "service": "postgres",
+                "pattern": "error",
+                "window_minutes": 120
+              },
+              "purpose": "Test service_degradation_or_misconfiguration hypothesis",
+              "expected": "either"
+            },
+            {
+              "check_type": "change_correlation",
+              "params": {
+                "component": null,
+                "window_minutes": 120
+              },
+              "purpose": "Test service_degradation_or_misconfiguration hypothesis",
+              "expected": "either"
+            }
+          ],
+          "prior": 0.0,
+          "source": "llm",
+          "score": 0.0,
+          "confidence": 0.0,
+          "rejected": false,
+          "rejection_reason": null,
+          "evidence_ids": []
+        }
+      ]
+    },
+    {
+      "step": "check",
+      "hypothesis_id": "H1",
+      "check_type": "task_run_history",
+      "status": "REFUTES",
+      "summary": "Airflow daily_pipeline: 1 runs, states={'success': 1} No failed runs found.",
+      "evidence_ids": [
+        "ev_task_d8356cc2f8d3"
+      ],
+      "source_kind": "topology",
+      "weight_name": "weak_refute",
+      "weight_value": -0.25
+    },
+    {
+      "step": "check",
+      "hypothesis_id": "H1",
+      "check_type": "change_correlation",
+      "status": "SUPPORTS",
+      "summary": "Found 1 recent changes for component=any in last 2m.",
+      "evidence_ids": [
+        "ev_change_505dbc1d444a"
+      ],
+      "source_kind": "changes",
+      "weight_name": "change_correlation",
+      "weight_value": 0.5
+    },
+    {
+      "step": "check",
+      "hypothesis_id": "H1",
+      "check_type": "code_diff_correlation",
+      "status": "REFUTES",
+      "summary": "Found 0 code commits in the last 2m. No correlated code commit found.",
+      "evidence_ids": [
+        "ev_codediff_30c54849a048"
+      ],
+      "source_kind": "changes",
+      "weight_name": "weak_refute",
+      "weight_value": -0.25
+    },
+    {
+      "step": "check",
+      "hypothesis_id": "H1",
+      "check_type": "dependency_health",
+      "status": "UNAVAILABLE",
+      "summary": "Unknown component kind",
+      "evidence_ids": [],
+      "source_kind": "topology",
+      "weight_name": "dependency_health_failure",
+      "weight_value": 0.0
+    },
+    {
+      "step": "check",
+      "hypothesis_id": "H2",
+      "check_type": "log_pattern",
+      "status": "UNAVAILABLE",
+      "summary": "No matching log lines found in window.",
+      "evidence_ids": [
+        "ev_log_10285a346256"
+      ],
+      "source_kind": "logs",
+      "weight_name": "log_error_pattern",
+      "weight_value": 0.0
+    },
+    {
+      "step": "check",
+      "hypothesis_id": "H2",
+      "check_type": "dependency_health",
+      "status": "UNAVAILABLE",
+      "summary": "Unknown component kind",
+      "evidence_ids": [],
+      "source_kind": "topology",
+      "weight_name": "dependency_health_failure",
+      "weight_value": 0.0
+    },
+    {
+      "step": "check",
+      "hypothesis_id": "H2",
+      "check_type": "change_correlation",
+      "status": "SUPPORTS",
+      "summary": "Found 1 recent changes for component=serving_api in last 2m.",
+      "evidence_ids": [
+        "ev_change_99f2f1b58f36"
+      ],
+      "source_kind": "changes",
+      "weight_name": "change_correlation",
+      "weight_value": 0.5
+    },
+    {
+      "step": "check",
+      "hypothesis_id": "H2",
+      "check_type": "code_diff_correlation",
+      "status": "REFUTES",
+      "summary": "Found 0 code commits in the last 2m. No correlated code commit found.",
+      "evidence_ids": [
+        "ev_codediff_8b86dfe83b0f"
+      ],
+      "source_kind": "changes",
+      "weight_name": "weak_refute",
+      "weight_value": -0.25
+    },
+    {
+      "step": "check",
+      "hypothesis_id": "H3",
+      "check_type": "change_correlation",
+      "status": "SUPPORTS",
+      "summary": "Found 1 recent changes for component=serving_api in last 2m.",
+      "evidence_ids": [
+        "ev_change_2e717535e145"
+      ],
+      "source_kind": "changes",
+      "weight_name": "change_correlation",
+      "weight_value": 0.5
+    },
+    {
+      "step": "check",
+      "hypothesis_id": "H3",
+      "check_type": "log_pattern",
+      "status": "UNAVAILABLE",
+      "summary": "No matching log lines found in window.",
+      "evidence_ids": [
+        "ev_log_fccfd57e080d"
+      ],
+      "source_kind": "logs",
+      "weight_name": "log_error_pattern",
+      "weight_value": 0.0
+    },
+    {
+      "step": "check",
+      "hypothesis_id": "H3",
+      "check_type": "code_diff_correlation",
+      "status": "REFUTES",
+      "summary": "Found 0 code commits in the last 2m. No correlated code commit found.",
+      "evidence_ids": [
+        "ev_codediff_86e766ced302"
+      ],
+      "source_kind": "changes",
+      "weight_name": "weak_refute",
+      "weight_value": -0.25
+    },
+    {
+      "step": "check",
+      "hypothesis_id": "H3",
+      "check_type": "dependency_health",
+      "status": "UNAVAILABLE",
+      "summary": "Unknown component kind",
+      "evidence_ids": [],
+      "source_kind": "topology",
+      "weight_name": "dependency_health_failure",
+      "weight_value": 0.0
+    },
+    {
+      "step": "check",
+      "hypothesis_id": "H4",
+      "check_type": "log_pattern",
+      "status": "SUPPORTS",
+      "summary": "Found 7 log lines matching pattern in window.",
+      "evidence_ids": [
+        "ev_log_e1c8974ffe3e"
+      ],
+      "source_kind": "logs",
+      "weight_name": "log_error_pattern",
+      "weight_value": 0.35
+    },
+    {
+      "step": "check",
+      "hypothesis_id": "H4",
+      "check_type": "task_run_history",
+      "status": "REFUTES",
+      "summary": "Airflow daily_pipeline: 1 runs, states={'success': 1} No failed runs found.",
+      "evidence_ids": [
+        "ev_task_177f1e93dc4d"
+      ],
+      "source_kind": "topology",
+      "weight_name": "weak_refute",
+      "weight_value": -0.25
+    },
+    {
+      "step": "check",
+      "hypothesis_id": "H4",
+      "check_type": "change_correlation",
+      "status": "SUPPORTS",
+      "summary": "Found 1 recent changes for component=any in last 2m.",
+      "evidence_ids": [
+        "ev_change_fe91cd6223ea"
+      ],
+      "source_kind": "changes",
+      "weight_name": "change_correlation",
+      "weight_value": 0.5
+    },
+    {
+      "step": "check",
+      "hypothesis_id": "H4",
+      "check_type": "code_diff_correlation",
+      "status": "REFUTES",
+      "summary": "Found 0 code commits in the last 2m. No correlated code commit found.",
+      "evidence_ids": [
+        "ev_codediff_edbbfdc22bad"
+      ],
+      "source_kind": "changes",
+      "weight_name": "weak_refute",
+      "weight_value": -0.25
+    },
+    {
+      "step": "check",
+      "hypothesis_id": "H5",
+      "check_type": "dependency_health",
+      "status": "UNAVAILABLE",
+      "summary": "Unknown component kind",
+      "evidence_ids": [],
+      "source_kind": "topology",
+      "weight_name": "dependency_health_failure",
+      "weight_value": 0.0
+    },
+    {
+      "step": "check",
+      "hypothesis_id": "H5",
+      "check_type": "resource_saturation",
+      "status": "REFUTES",
+      "summary": "Resource db_connections=1.0 threshold=90.0 -> normal",
+      "evidence_ids": [
+        "ev_res_5dc10fab11d3"
+      ],
+      "source_kind": "metrics",
+      "weight_name": "weak_refute",
+      "weight_value": -0.25
+    },
+    {
+      "step": "check",
+      "hypothesis_id": "H5",
+      "check_type": "log_pattern",
+      "status": "UNAVAILABLE",
+      "summary": "No matching log lines found in window.",
+      "evidence_ids": [
+        "ev_log_570d7a93ec19"
+      ],
+      "source_kind": "logs",
+      "weight_name": "log_error_pattern",
+      "weight_value": 0.0
+    },
+    {
+      "step": "check",
+      "hypothesis_id": "H5",
+      "check_type": "change_correlation",
+      "status": "SUPPORTS",
+      "summary": "Found 1 recent changes for component=any in last 2m.",
+      "evidence_ids": [
+        "ev_change_8273da32bcad"
+      ],
+      "source_kind": "changes",
+      "weight_name": "change_correlation",
+      "weight_value": 0.5
+    },
+    {
+      "step": "score",
+      "round": 0,
+      "explanation": {
+        "ranked": [
+          {
+            "hypothesis_id": "H4",
+            "component": "dbt_runner",
+            "mechanism": "A transformation definition or SQL error prevented successful model execution.",
+            "score": 0.35,
+            "confidence": 0.250615
+          },
+          {
+            "hypothesis_id": "H2",
+            "component": "serving_api",
+            "mechanism": "An upstream API returned errors or rate limits and disrupted ingestion.",
+            "score": 0.25,
+            "confidence": 0.188331
+          },
+          {
+            "hypothesis_id": "H3",
+            "component": "serving_api",
+            "mechanism": "An upstream schema or payload contract changed and broke a downstream expectation.",
+            "score": 0.25,
+            "confidence": 0.188331
+          },
+          {
+            "hypothesis_id": "H5",
+            "component": "postgres_warehouse",
+            "mechanism": "A backing service or database dependency degraded or was misconfigured.",
+            "score": 0.25,
+            "confidence": 0.188331
+          },
+          {
+            "hypothesis_id": "H_UNKNOWN",
+            "component": "unknown",
+            "mechanism": "Insufficient evidence to support a specific root cause.",
+            "score": 0.0,
+            "confidence": 0.092196
+          },
+          {
+            "hypothesis_id": "H1",
+            "component": "airflow_scheduler",
+            "mechanism": "Orchestration or scheduling stalled the pipeline, leaving downstream data unrefreshed.",
+            "score": 0.0,
+            "confidence": 0.092196
+          }
+        ],
+        "per_hypothesis": {
+          "H1": {
+            "score": 0.0,
+            "prior": 0.0,
+            "source_contributions": {
+              "topology": {
+                "best_support": 0.0,
+                "best_refute": -0.25,
+                "net": -0.25,
+                "evidence_count": 1
+              },
+              "changes": {
+                "best_support": 0.5,
+                "best_refute": -0.25,
+                "net": 0.25,
+                "evidence_count": 2
+              }
+            },
+            "independent_support_sources": 1,
+            "independent_refute_sources": 2
+          },
+          "H2": {
+            "score": 0.25,
+            "prior": 0.0,
+            "source_contributions": {
+              "changes": {
+                "best_support": 0.5,
+                "best_refute": -0.25,
+                "net": 0.25,
+                "evidence_count": 2
+              }
+            },
+            "independent_support_sources": 1,
+            "independent_refute_sources": 1
+          },
+          "H3": {
+            "score": 0.25,
+            "prior": 0.0,
+            "source_contributions": {
+              "changes": {
+                "best_support": 0.5,
+                "best_refute": -0.25,
+                "net": 0.25,
+                "evidence_count": 2
+              }
+            },
+            "independent_support_sources": 1,
+            "independent_refute_sources": 1
+          },
+          "H4": {
+            "score": 0.35,
+            "prior": 0.0,
+            "source_contributions": {
+              "logs": {
+                "best_support": 0.35,
+                "best_refute": 0.0,
+                "net": 0.35,
+                "evidence_count": 1
+              },
+              "topology": {
+                "best_support": 0.0,
+                "best_refute": -0.25,
+                "net": -0.25,
+                "evidence_count": 1
+              },
+              "changes": {
+                "best_support": 0.5,
+                "best_refute": -0.25,
+                "net": 0.25,
+                "evidence_count": 2
+              }
+            },
+            "independent_support_sources": 2,
+            "independent_refute_sources": 2
+          },
+          "H5": {
+            "score": 0.25,
+            "prior": 0.0,
+            "source_contributions": {
+              "metrics": {
+                "best_support": 0.0,
+                "best_refute": -0.25,
+                "net": -0.25,
+                "evidence_count": 1
+              },
+              "changes": {
+                "best_support": 0.5,
+                "best_refute": 0.0,
+                "net": 0.5,
+                "evidence_count": 1
+              }
+            },
+            "independent_support_sources": 1,
+            "independent_refute_sources": 1
+          },
+          "H_UNKNOWN": {
+            "score": 0.0,
+            "source_contributions": {},
+            "independent_support_sources": 0,
+            "independent_refute_sources": 0,
+            "notes": [
+              "Fixed-score fallback hypothesis."
+            ]
+          }
+        },
+        "top_hypothesis_id": "H4",
+        "unknown_score": 0.0,
+        "margin_over_unknown": 0.35,
+        "inconclusive": true,
+        "rules": {
+          "softmax_temperature": 0.35,
+          "min_score_for_diagnosis": 0.55,
+          "min_margin_over_unknown": 0.1,
+          "min_independent_sources_for_confident": 2,
+          "max_confidence_when_single_source": 0.5,
+          "inconclusive_below_confidence": 0.45
+        }
+      }
+    },
+    {
+      "step": "refine",
+      "missing_evidence": [],
+      "rejected": [],
+      "added_checks": 0,
+      "added_hypotheses": 0
+    },
+    {
+      "step": "check",
+      "hypothesis_id": "H1",
+      "check_type": "task_run_history",
+      "status": "REFUTES",
+      "summary": "Airflow daily_pipeline: 1 runs, states={'success': 1} No failed runs found.",
+      "evidence_ids": [
+        "ev_task_d8356cc2f8d3"
+      ],
+      "source_kind": "topology",
+      "weight_name": "weak_refute",
+      "weight_value": -0.25
+    },
+    {
+      "step": "check",
+      "hypothesis_id": "H1",
+      "check_type": "change_correlation",
+      "status": "SUPPORTS",
+      "summary": "Found 1 recent changes for component=any in last 2m.",
+      "evidence_ids": [
+        "ev_change_7b1cd853c6c9"
+      ],
+      "source_kind": "changes",
+      "weight_name": "change_correlation",
+      "weight_value": 0.5
+    },
+    {
+      "step": "check",
+      "hypothesis_id": "H1",
+      "check_type": "code_diff_correlation",
+      "status": "REFUTES",
+      "summary": "Found 0 code commits in the last 2m. No correlated code commit found.",
+      "evidence_ids": [
+        "ev_codediff_30c54849a048"
+      ],
+      "source_kind": "changes",
+      "weight_name": "weak_refute",
+      "weight_value": -0.25
+    },
+    {
+      "step": "check",
+      "hypothesis_id": "H1",
+      "check_type": "dependency_health",
+      "status": "UNAVAILABLE",
+      "summary": "Unknown component kind",
+      "evidence_ids": [],
+      "source_kind": "topology",
+      "weight_name": "dependency_health_failure",
+      "weight_value": 0.0
+    },
+    {
+      "step": "check",
+      "hypothesis_id": "H2",
+      "check_type": "log_pattern",
+      "status": "UNAVAILABLE",
+      "summary": "No matching log lines found in window.",
+      "evidence_ids": [
+        "ev_log_a5fc612d899b"
+      ],
+      "source_kind": "logs",
+      "weight_name": "log_error_pattern",
+      "weight_value": 0.0
+    },
+    {
+      "step": "check",
+      "hypothesis_id": "H2",
+      "check_type": "dependency_health",
+      "status": "UNAVAILABLE",
+      "summary": "Unknown component kind",
+      "evidence_ids": [],
+      "source_kind": "topology",
+      "weight_name": "dependency_health_failure",
+      "weight_value": 0.0
+    },
+    {
+      "step": "check",
+      "hypothesis_id": "H2",
+      "check_type": "change_correlation",
+      "status": "SUPPORTS",
+      "summary": "Found 1 recent changes for component=serving_api in last 2m.",
+      "evidence_ids": [
+        "ev_change_4eb91153101b"
+      ],
+      "source_kind": "changes",
+      "weight_name": "change_correlation",
+      "weight_value": 0.5
+    },
+    {
+      "step": "check",
+      "hypothesis_id": "H2",
+      "check_type": "code_diff_correlation",
+      "status": "REFUTES",
+      "summary": "Found 0 code commits in the last 2m. No correlated code commit found.",
+      "evidence_ids": [
+        "ev_codediff_8b86dfe83b0f"
+      ],
+      "source_kind": "changes",
+      "weight_name": "weak_refute",
+      "weight_value": -0.25
+    },
+    {
+      "step": "check",
+      "hypothesis_id": "H3",
+      "check_type": "change_correlation",
+      "status": "SUPPORTS",
+      "summary": "Found 1 recent changes for component=serving_api in last 2m.",
+      "evidence_ids": [
+        "ev_change_06bc11cddc33"
+      ],
+      "source_kind": "changes",
+      "weight_name": "change_correlation",
+      "weight_value": 0.5
+    },
+    {
+      "step": "check",
+      "hypothesis_id": "H3",
+      "check_type": "log_pattern",
+      "status": "UNAVAILABLE",
+      "summary": "No matching log lines found in window.",
+      "evidence_ids": [
+        "ev_log_2636457861e4"
+      ],
+      "source_kind": "logs",
+      "weight_name": "log_error_pattern",
+      "weight_value": 0.0
+    },
+    {
+      "step": "check",
+      "hypothesis_id": "H3",
+      "check_type": "code_diff_correlation",
+      "status": "REFUTES",
+      "summary": "Found 0 code commits in the last 2m. No correlated code commit found.",
+      "evidence_ids": [
+        "ev_codediff_86e766ced302"
+      ],
+      "source_kind": "changes",
+      "weight_name": "weak_refute",
+      "weight_value": -0.25
+    },
+    {
+      "step": "check",
+      "hypothesis_id": "H3",
+      "check_type": "dependency_health",
+      "status": "UNAVAILABLE",
+      "summary": "Unknown component kind",
+      "evidence_ids": [],
+      "source_kind": "topology",
+      "weight_name": "dependency_health_failure",
+      "weight_value": 0.0
+    },
+    {
+      "step": "check",
+      "hypothesis_id": "H4",
+      "check_type": "log_pattern",
+      "status": "SUPPORTS",
+      "summary": "Found 7 log lines matching pattern in window.",
+      "evidence_ids": [
+        "ev_log_30187fbac610"
+      ],
+      "source_kind": "logs",
+      "weight_name": "log_error_pattern",
+      "weight_value": 0.35
+    },
+    {
+      "step": "check",
+      "hypothesis_id": "H4",
+      "check_type": "task_run_history",
+      "status": "REFUTES",
+      "summary": "Airflow daily_pipeline: 1 runs, states={'success': 1} No failed runs found.",
+      "evidence_ids": [
+        "ev_task_177f1e93dc4d"
+      ],
+      "source_kind": "topology",
+      "weight_name": "weak_refute",
+      "weight_value": -0.25
+    },
+    {
+      "step": "check",
+      "hypothesis_id": "H4",
+      "check_type": "change_correlation",
+      "status": "SUPPORTS",
+      "summary": "Found 1 recent changes for component=any in last 2m.",
+      "evidence_ids": [
+        "ev_change_274eb5d7f5d1"
+      ],
+      "source_kind": "changes",
+      "weight_name": "change_correlation",
+      "weight_value": 0.5
+    },
+    {
+      "step": "check",
+      "hypothesis_id": "H4",
+      "check_type": "code_diff_correlation",
+      "status": "REFUTES",
+      "summary": "Found 0 code commits in the last 2m. No correlated code commit found.",
+      "evidence_ids": [
+        "ev_codediff_edbbfdc22bad"
+      ],
+      "source_kind": "changes",
+      "weight_name": "weak_refute",
+      "weight_value": -0.25
+    },
+    {
+      "step": "check",
+      "hypothesis_id": "H5",
+      "check_type": "dependency_health",
+      "status": "UNAVAILABLE",
+      "summary": "Unknown component kind",
+      "evidence_ids": [],
+      "source_kind": "topology",
+      "weight_name": "dependency_health_failure",
+      "weight_value": 0.0
+    },
+    {
+      "step": "check",
+      "hypothesis_id": "H5",
+      "check_type": "resource_saturation",
+      "status": "REFUTES",
+      "summary": "Resource db_connections=1.0 threshold=90.0 -> normal",
+      "evidence_ids": [
+        "ev_res_5dc10fab11d3"
+      ],
+      "source_kind": "metrics",
+      "weight_name": "weak_refute",
+      "weight_value": -0.25
+    },
+    {
+      "step": "check",
+      "hypothesis_id": "H5",
+      "check_type": "log_pattern",
+      "status": "UNAVAILABLE",
+      "summary": "No matching log lines found in window.",
+      "evidence_ids": [
+        "ev_log_c9e95bfd8a55"
+      ],
+      "source_kind": "logs",
+      "weight_name": "log_error_pattern",
+      "weight_value": 0.0
+    },
+    {
+      "step": "check",
+      "hypothesis_id": "H5",
+      "check_type": "change_correlation",
+      "status": "SUPPORTS",
+      "summary": "Found 1 recent changes for component=any in last 2m.",
+      "evidence_ids": [
+        "ev_change_dac68c6e7500"
+      ],
+      "source_kind": "changes",
+      "weight_name": "change_correlation",
+      "weight_value": 0.5
+    },
+    {
+      "step": "score",
+      "round": 1,
+      "explanation": {
+        "ranked": [
+          {
+            "hypothesis_id": "H4",
+            "component": "dbt_runner",
+            "mechanism": "A transformation definition or SQL error prevented successful model execution.",
+            "score": 0.35,
+            "confidence": 0.250615
+          },
+          {
+            "hypothesis_id": "H2",
+            "component": "serving_api",
+            "mechanism": "An upstream API returned errors or rate limits and disrupted ingestion.",
+            "score": 0.25,
+            "confidence": 0.188331
+          },
+          {
+            "hypothesis_id": "H3",
+            "component": "serving_api",
+            "mechanism": "An upstream schema or payload contract changed and broke a downstream expectation.",
+            "score": 0.25,
+            "confidence": 0.188331
+          },
+          {
+            "hypothesis_id": "H5",
+            "component": "postgres_warehouse",
+            "mechanism": "A backing service or database dependency degraded or was misconfigured.",
+            "score": 0.25,
+            "confidence": 0.188331
+          },
+          {
+            "hypothesis_id": "H_UNKNOWN",
+            "component": "unknown",
+            "mechanism": "Insufficient evidence to support a specific root cause.",
+            "score": 0.0,
+            "confidence": 0.092196
+          },
+          {
+            "hypothesis_id": "H1",
+            "component": "airflow_scheduler",
+            "mechanism": "Orchestration or scheduling stalled the pipeline, leaving downstream data unrefreshed.",
+            "score": 0.0,
+            "confidence": 0.092196
+          }
+        ],
+        "per_hypothesis": {
+          "H1": {
+            "score": 0.0,
+            "prior": 0.0,
+            "source_contributions": {
+              "topology": {
+                "best_support": 0.0,
+                "best_refute": -0.25,
+                "net": -0.25,
+                "evidence_count": 2
+              },
+              "changes": {
+                "best_support": 0.5,
+                "best_refute": -0.25,
+                "net": 0.25,
+                "evidence_count": 4
+              }
+            },
+            "independent_support_sources": 1,
+            "independent_refute_sources": 2
+          },
+          "H2": {
+            "score": 0.25,
+            "prior": 0.0,
+            "source_contributions": {
+              "changes": {
+                "best_support": 0.5,
+                "best_refute": -0.25,
+                "net": 0.25,
+                "evidence_count": 4
+              }
+            },
+            "independent_support_sources": 1,
+            "independent_refute_sources": 1
+          },
+          "H3": {
+            "score": 0.25,
+            "prior": 0.0,
+            "source_contributions": {
+              "changes": {
+                "best_support": 0.5,
+                "best_refute": -0.25,
+                "net": 0.25,
+                "evidence_count": 4
+              }
+            },
+            "independent_support_sources": 1,
+            "independent_refute_sources": 1
+          },
+          "H4": {
+            "score": 0.35,
+            "prior": 0.0,
+            "source_contributions": {
+              "logs": {
+                "best_support": 0.35,
+                "best_refute": 0.0,
+                "net": 0.35,
+                "evidence_count": 2
+              },
+              "topology": {
+                "best_support": 0.0,
+                "best_refute": -0.25,
+                "net": -0.25,
+                "evidence_count": 2
+              },
+              "changes": {
+                "best_support": 0.5,
+                "best_refute": -0.25,
+                "net": 0.25,
+                "evidence_count": 4
+              }
+            },
+            "independent_support_sources": 2,
+            "independent_refute_sources": 2
+          },
+          "H5": {
+            "score": 0.25,
+            "prior": 0.0,
+            "source_contributions": {
+              "metrics": {
+                "best_support": 0.0,
+                "best_refute": -0.25,
+                "net": -0.25,
+                "evidence_count": 2
+              },
+              "changes": {
+                "best_support": 0.5,
+                "best_refute": 0.0,
+                "net": 0.5,
+                "evidence_count": 2
+              }
+            },
+            "independent_support_sources": 1,
+            "independent_refute_sources": 1
+          },
+          "H_UNKNOWN": {
+            "score": 0.0,
+            "source_contributions": {},
+            "independent_support_sources": 0,
+            "independent_refute_sources": 0,
+            "notes": [
+              "Fixed-score fallback hypothesis."
+            ]
+          }
+        },
+        "top_hypothesis_id": "H4",
+        "unknown_score": 0.0,
+        "margin_over_unknown": 0.35,
+        "inconclusive": true,
+        "rules": {
+          "softmax_temperature": 0.35,
+          "min_score_for_diagnosis": 0.55,
+          "min_margin_over_unknown": 0.1,
+          "min_independent_sources_for_confident": 2,
+          "max_confidence_when_single_source": 0.5,
+          "inconclusive_below_confidence": 0.45
+        }
+      }
+    },
+    {
+      "step": "refine",
+      "missing_evidence": [],
+      "rejected": [],
+      "added_checks": 0,
+      "added_hypotheses": 0
+    },
+    {
+      "step": "score",
+      "round": 2,
+      "explanation": {
+        "ranked": [
+          {
+            "hypothesis_id": "H4",
+            "component": "dbt_runner",
+            "mechanism": "A transformation definition or SQL error prevented successful model execution.",
+            "score": 0.35,
+            "confidence": 0.250615
+          },
+          {
+            "hypothesis_id": "H2",
+            "component": "serving_api",
+            "mechanism": "An upstream API returned errors or rate limits and disrupted ingestion.",
+            "score": 0.25,
+            "confidence": 0.188331
+          },
+          {
+            "hypothesis_id": "H3",
+            "component": "serving_api",
+            "mechanism": "An upstream schema or payload contract changed and broke a downstream expectation.",
+            "score": 0.25,
+            "confidence": 0.188331
+          },
+          {
+            "hypothesis_id": "H5",
+            "component": "postgres_warehouse",
+            "mechanism": "A backing service or database dependency degraded or was misconfigured.",
+            "score": 0.25,
+            "confidence": 0.188331
+          },
+          {
+            "hypothesis_id": "H_UNKNOWN",
+            "component": "unknown",
+            "mechanism": "Insufficient evidence to support a specific root cause.",
+            "score": 0.0,
+            "confidence": 0.092196
+          },
+          {
+            "hypothesis_id": "H1",
+            "component": "airflow_scheduler",
+            "mechanism": "Orchestration or scheduling stalled the pipeline, leaving downstream data unrefreshed.",
+            "score": 0.0,
+            "confidence": 0.092196
+          }
+        ],
+        "per_hypothesis": {
+          "H1": {
+            "score": 0.0,
+            "prior": 0.0,
+            "source_contributions": {
+              "topology": {
+                "best_support": 0.0,
+                "best_refute": -0.25,
+                "net": -0.25,
+                "evidence_count": 2
+              },
+              "changes": {
+                "best_support": 0.5,
+                "best_refute": -0.25,
+                "net": 0.25,
+                "evidence_count": 4
+              }
+            },
+            "independent_support_sources": 1,
+            "independent_refute_sources": 2
+          },
+          "H2": {
+            "score": 0.25,
+            "prior": 0.0,
+            "source_contributions": {
+              "changes": {
+                "best_support": 0.5,
+                "best_refute": -0.25,
+                "net": 0.25,
+                "evidence_count": 4
+              }
+            },
+            "independent_support_sources": 1,
+            "independent_refute_sources": 1
+          },
+          "H3": {
+            "score": 0.25,
+            "prior": 0.0,
+            "source_contributions": {
+              "changes": {
+                "best_support": 0.5,
+                "best_refute": -0.25,
+                "net": 0.25,
+                "evidence_count": 4
+              }
+            },
+            "independent_support_sources": 1,
+            "independent_refute_sources": 1
+          },
+          "H4": {
+            "score": 0.35,
+            "prior": 0.0,
+            "source_contributions": {
+              "logs": {
+                "best_support": 0.35,
+                "best_refute": 0.0,
+                "net": 0.35,
+                "evidence_count": 2
+              },
+              "topology": {
+                "best_support": 0.0,
+                "best_refute": -0.25,
+                "net": -0.25,
+                "evidence_count": 2
+              },
+              "changes": {
+                "best_support": 0.5,
+                "best_refute": -0.25,
+                "net": 0.25,
+                "evidence_count": 4
+              }
+            },
+            "independent_support_sources": 2,
+            "independent_refute_sources": 2
+          },
+          "H5": {
+            "score": 0.25,
+            "prior": 0.0,
+            "source_contributions": {
+              "metrics": {
+                "best_support": 0.0,
+                "best_refute": -0.25,
+                "net": -0.25,
+                "evidence_count": 2
+              },
+              "changes": {
+                "best_support": 0.5,
+                "best_refute": 0.0,
+                "net": 0.5,
+                "evidence_count": 2
+              }
+            },
+            "independent_support_sources": 1,
+            "independent_refute_sources": 1
+          },
+          "H_UNKNOWN": {
+            "score": 0.0,
+            "source_contributions": {},
+            "independent_support_sources": 0,
+            "independent_refute_sources": 0,
+            "notes": [
+              "Fixed-score fallback hypothesis."
+            ]
+          }
+        },
+        "top_hypothesis_id": "H4",
+        "unknown_score": 0.0,
+        "margin_over_unknown": 0.35,
+        "inconclusive": true,
+        "rules": {
+          "softmax_temperature": 0.35,
+          "min_score_for_diagnosis": 0.55,
+          "min_margin_over_unknown": 0.1,
+          "min_independent_sources_for_confident": 2,
+          "max_confidence_when_single_source": 0.5,
+          "inconclusive_below_confidence": 0.45
+        }
+      }
+    }
+  ],
+  "tool_calls": [
+    {
+      "call_id": "tc_1798132292992_2190",
+      "timestamp": "2026-12-24 17:11:33.023561+00:00",
+      "tool": "change_log.list",
+      "args": {
+        "method": "GET",
+        "path": "/change-log/changes",
+        "params": {
+          "limit": 20,
+          "since": "2026-12-24T16:41:32.992954+00:00"
+        },
+        "json": {}
+      },
+      "result_summary": "items=12",
+      "error": null,
+      "duration_ms": 30
+    },
+    {
+      "call_id": "tc_1798132293029_9691",
+      "timestamp": "2026-12-24 17:11:33.049843+00:00",
+      "tool": "prometheus.alerts",
+      "args": {
+        "method": "GET",
+        "path": "/prometheus/alerts",
+        "params": {},
+        "json": {}
+      },
+      "result_summary": "status=success keys=['status', 'data']",
+      "error": null,
+      "duration_ms": 20
+    },
+    {
+      "call_id": "tc_1798132293053_7950",
+      "timestamp": "2026-12-24 17:11:33.164290+00:00",
+      "tool": "airflow.dag_runs",
+      "args": {
+        "method": "GET",
+        "path": "/airflow/dags/daily_pipeline/dagRuns",
+        "params": {
+          "limit": 8
+        },
+        "json": {}
+      },
+      "result_summary": "keys=['source', 'dag_id', 'data']",
+      "error": null,
+      "duration_ms": 110
+    },
+    {
+      "call_id": "tc_1798132293171_2190",
+      "timestamp": "2026-12-24 17:11:33.192401+00:00",
+      "tool": "change_log.list",
+      "args": {
+        "method": "GET",
+        "path": "/change-log/changes",
+        "params": {
+          "limit": 200,
+          "since": "2026-12-24T14:11:07.966000+00:00"
+        },
+        "json": {}
+      },
+      "result_summary": "items=12",
+      "error": null,
+      "duration_ms": 21
+    },
+    {
+      "call_id": "tc_1798132293195_9691",
+      "timestamp": "2026-12-24 17:11:33.219664+00:00",
+      "tool": "prometheus.alerts",
+      "args": {
+        "method": "GET",
+        "path": "/prometheus/alerts",
+        "params": {},
+        "json": {}
+      },
+      "result_summary": "status=success keys=['status', 'data']",
+      "error": null,
+      "duration_ms": 24
+    },
+    {
+      "call_id": "tc_1798132293223_144",
+      "timestamp": "2026-12-24 17:11:33.250280+00:00",
+      "tool": "loki.query_range",
+      "args": {
+        "method": "GET",
+        "path": "/loki/query_range",
+        "params": {
+          "query": "{service=\"serving-api\"} |= \"error\"",
+          "limit": 30,
+          "direction": "BACKWARD",
+          "start": "2026-12-24T17:09:17.706172+00:00",
+          "end": "2026-12-24T17:11:33.195267+00:00"
+        },
+        "json": {}
+      },
+      "result_summary": "status=success keys=['status', 'data']",
+      "error": null,
+      "duration_ms": 27
+    },
+    {
+      "call_id": "tc_1798132293259_7950",
+      "timestamp": "2026-12-24 17:11:33.405626+00:00",
+      "tool": "airflow.dag_runs",
+      "args": {
+        "method": "GET",
+        "path": "/airflow/dags/daily_pipeline/dagRuns",
+        "params": {
+          "limit": 10
+        },
+        "json": {}
+      },
+      "result_summary": "keys=['source', 'dag_id', 'data']",
+      "error": null,
+      "duration_ms": 146
+    },
+    {
+      "call_id": "tc_1798132293408_2190",
+      "timestamp": "2026-12-24 17:11:33.431662+00:00",
+      "tool": "change_log.list",
+      "args": {
+        "method": "GET",
+        "path": "/change-log/changes",
+        "params": {
+          "limit": 20,
+          "since": "2026-12-24T17:09:17.706172+00:00"
+        },
+        "json": {}
+      },
+      "result_summary": "items=2",
+      "error": null,
+      "duration_ms": 22
+    },
+    {
+      "call_id": "tc_1798132293446_7950",
+      "timestamp": "2026-12-24 17:11:33.577471+00:00",
+      "tool": "airflow.dag_runs",
+      "args": {
+        "method": "GET",
+        "path": "/airflow/dags/daily_pipeline/dagRuns",
+        "params": {
+          "limit": 10
+        },
+        "json": {}
+      },
+      "result_summary": "keys=['source', 'dag_id', 'data']",
+      "error": null,
+      "duration_ms": 131
+    },
+    {
+      "call_id": "tc_1798132293583_2190",
+      "timestamp": "2026-12-24 17:11:33.608272+00:00",
+      "tool": "change_log.list",
+      "args": {
+        "method": "GET",
+        "path": "/change-log/changes",
+        "params": {
+          "limit": 100,
+          "since": "2026-12-24T17:09:17.706172+00:00",
+          "until": "2026-12-24T17:11:33.583615+00:00"
+        },
+        "json": {}
+      },
+      "result_summary": "items=2",
+      "error": null,
+      "duration_ms": 24
+    },
+    {
+      "call_id": "tc_1798132293613_1662",
+      "timestamp": "2026-12-24 17:11:33.627694+00:00",
+      "tool": "code_diff.list",
+      "args": {
+        "method": "GET",
+        "path": "/code-diff",
+        "params": {
+          "limit": 10,
+          "since": "2026-12-24T17:09:17.706172+00:00"
+        },
+        "json": {}
+      },
+      "result_summary": "keys=['source', 'since', 'data']",
+      "error": null,
+      "duration_ms": 14
+    },
+    {
+      "call_id": "tc_1798132293633_144",
+      "timestamp": "2026-12-24 17:11:33.662963+00:00",
+      "tool": "loki.query_range",
+      "args": {
+        "method": "GET",
+        "path": "/loki/query_range",
+        "params": {
+          "query": "{service=\"serving-api\"} |~ \"(?i)error\"",
+          "limit": 100,
+          "direction": "BACKWARD",
+          "start": "2026-12-24T17:09:17.706172+00:00",
+          "end": "2026-12-24T17:11:33.633740+00:00"
+        },
+        "json": {}
+      },
+      "result_summary": "status=success keys=['status', 'data']",
+      "error": null,
+      "duration_ms": 29
+    },
+    {
+      "call_id": "tc_1798132293671_2190",
+      "timestamp": "2026-12-24 17:11:33.691580+00:00",
+      "tool": "change_log.list",
+      "args": {
+        "method": "GET",
+        "path": "/change-log/changes",
+        "params": {
+          "limit": 100,
+          "since": "2026-12-24T17:09:17.706172+00:00",
+          "until": "2026-12-24T17:11:33.671402+00:00",
+          "component": "serving_api"
+        },
+        "json": {}
+      },
+      "result_summary": "items=1",
+      "error": null,
+      "duration_ms": 20
+    },
+    {
+      "call_id": "tc_1798132293697_1662",
+      "timestamp": "2026-12-24 17:11:33.710503+00:00",
+      "tool": "code_diff.list",
+      "args": {
+        "method": "GET",
+        "path": "/code-diff",
+        "params": {
+          "limit": 10,
+          "since": "2026-12-24T17:09:17.706172+00:00"
+        },
+        "json": {}
+      },
+      "result_summary": "keys=['source', 'since', 'data']",
+      "error": null,
+      "duration_ms": 13
+    },
+    {
+      "call_id": "tc_1798132293716_2190",
+      "timestamp": "2026-12-24 17:11:33.740530+00:00",
+      "tool": "change_log.list",
+      "args": {
+        "method": "GET",
+        "path": "/change-log/changes",
+        "params": {
+          "limit": 100,
+          "since": "2026-12-24T17:09:17.706172+00:00",
+          "until": "2026-12-24T17:11:33.716431+00:00",
+          "component": "serving_api"
+        },
+        "json": {}
+      },
+      "result_summary": "items=1",
+      "error": null,
+      "duration_ms": 24
+    },
+    {
+      "call_id": "tc_1798132293747_144",
+      "timestamp": "2026-12-24 17:11:33.771871+00:00",
+      "tool": "loki.query_range",
+      "args": {
+        "method": "GET",
+        "path": "/loki/query_range",
+        "params": {
+          "query": "{service=\"serving-api\"} |~ \"(?i)error\"",
+          "limit": 100,
+          "direction": "BACKWARD",
+          "start": "2026-12-24T17:09:17.706172+00:00",
+          "end": "2026-12-24T17:11:33.747026+00:00"
+        },
+        "json": {}
+      },
+      "result_summary": "status=success keys=['status', 'data']",
+      "error": null,
+      "duration_ms": 24
+    },
+    {
+      "call_id": "tc_1798132293777_1662",
+      "timestamp": "2026-12-24 17:11:33.792694+00:00",
+      "tool": "code_diff.list",
+      "args": {
+        "method": "GET",
+        "path": "/code-diff",
+        "params": {
+          "limit": 10,
+          "since": "2026-12-24T17:09:17.706172+00:00"
+        },
+        "json": {}
+      },
+      "result_summary": "keys=['source', 'since', 'data']",
+      "error": null,
+      "duration_ms": 15
+    },
+    {
+      "call_id": "tc_1798132293799_144",
+      "timestamp": "2026-12-24 17:11:33.828123+00:00",
+      "tool": "loki.query_range",
+      "args": {
+        "method": "GET",
+        "path": "/loki/query_range",
+        "params": {
+          "query": "{service=\"airflow-scheduler\"} |~ \"(?i)error\"",
+          "limit": 100,
+          "direction": "BACKWARD",
+          "start": "2026-12-24T17:09:17.706172+00:00",
+          "end": "2026-12-24T17:11:33.799731+00:00"
+        },
+        "json": {}
+      },
+      "result_summary": "status=success keys=['status', 'data']",
+      "error": null,
+      "duration_ms": 28
+    },
+    {
+      "call_id": "tc_1798132293833_7950",
+      "timestamp": "2026-12-24 17:11:33.954017+00:00",
+      "tool": "airflow.dag_runs",
+      "args": {
+        "method": "GET",
+        "path": "/airflow/dags/daily_pipeline/dagRuns",
+        "params": {
+          "limit": 10
+        },
+        "json": {}
+      },
+      "result_summary": "keys=['source', 'dag_id', 'data']",
+      "error": null,
+      "duration_ms": 119
+    },
+    {
+      "call_id": "tc_1798132293961_2190",
+      "timestamp": "2026-12-24 17:11:33.980907+00:00",
+      "tool": "change_log.list",
+      "args": {
+        "method": "GET",
+        "path": "/change-log/changes",
+        "params": {
+          "limit": 100,
+          "since": "2026-12-24T17:09:17.706172+00:00",
+          "until": "2026-12-24T17:11:33.961320+00:00"
+        },
+        "json": {}
+      },
+      "result_summary": "items=2",
+      "error": null,
+      "duration_ms": 19
+    },
+    {
+      "call_id": "tc_1798132293987_1662",
+      "timestamp": "2026-12-24 17:11:33.998768+00:00",
+      "tool": "code_diff.list",
+      "args": {
+        "method": "GET",
+        "path": "/code-diff",
+        "params": {
+          "limit": 10,
+          "since": "2026-12-24T17:09:17.706172+00:00"
+        },
+        "json": {}
+      },
+      "result_summary": "keys=['source', 'since', 'data']",
+      "error": null,
+      "duration_ms": 11
+    },
+    {
+      "call_id": "tc_1798132294006_3264",
+      "timestamp": "2026-12-24 17:11:34.027054+00:00",
+      "tool": "prometheus.query",
+      "args": {
+        "method": "GET",
+        "path": "/prometheus/query",
+        "params": {
+          "query": "sum(pg_stat_activity_count)"
+        },
+        "json": {}
+      },
+      "result_summary": "status=success keys=['status', 'data']",
+      "error": null,
+      "duration_ms": 20
+    },
+    {
+      "call_id": "tc_1798132294033_144",
+      "timestamp": "2026-12-24 17:11:34.058608+00:00",
+      "tool": "loki.query_range",
+      "args": {
+        "method": "GET",
+        "path": "/loki/query_range",
+        "params": {
+          "query": "{service=\"postgres\"} |~ \"(?i)error\"",
+          "limit": 100,
+          "direction": "BACKWARD",
+          "start": "2026-12-24T17:09:17.706172+00:00",
+          "end": "2026-12-24T17:11:34.033321+00:00"
+        },
+        "json": {}
+      },
+      "result_summary": "status=success keys=['status', 'data']",
+      "error": null,
+      "duration_ms": 25
+    },
+    {
+      "call_id": "tc_1798132294064_2190",
+      "timestamp": "2026-12-24 17:11:34.085484+00:00",
+      "tool": "change_log.list",
+      "args": {
+        "method": "GET",
+        "path": "/change-log/changes",
+        "params": {
+          "limit": 100,
+          "since": "2026-12-24T17:09:17.706172+00:00",
+          "until": "2026-12-24T17:11:34.064644+00:00"
+        },
+        "json": {}
+      },
+      "result_summary": "items=2",
+      "error": null,
+      "duration_ms": 20
+    },
+    {
+      "call_id": "tc_1798132294095_7950",
+      "timestamp": "2026-12-24 17:11:34.213044+00:00",
+      "tool": "airflow.dag_runs",
+      "args": {
+        "method": "GET",
+        "path": "/airflow/dags/daily_pipeline/dagRuns",
+        "params": {
+          "limit": 10
+        },
+        "json": {}
+      },
+      "result_summary": "keys=['source', 'dag_id', 'data']",
+      "error": null,
+      "duration_ms": 117
+    },
+    {
+      "call_id": "tc_1798132294216_2190",
+      "timestamp": "2026-12-24 17:11:34.242720+00:00",
+      "tool": "change_log.list",
+      "args": {
+        "method": "GET",
+        "path": "/change-log/changes",
+        "params": {
+          "limit": 100,
+          "since": "2026-12-24T17:09:17.706172+00:00",
+          "until": "2026-12-24T17:11:34.216287+00:00"
+        },
+        "json": {}
+      },
+      "result_summary": "items=2",
+      "error": null,
+      "duration_ms": 26
+    },
+    {
+      "call_id": "tc_1798132294247_1662",
+      "timestamp": "2026-12-24 17:11:34.260125+00:00",
+      "tool": "code_diff.list",
+      "args": {
+        "method": "GET",
+        "path": "/code-diff",
+        "params": {
+          "limit": 10,
+          "since": "2026-12-24T17:09:17.706172+00:00"
+        },
+        "json": {}
+      },
+      "result_summary": "keys=['source', 'since', 'data']",
+      "error": null,
+      "duration_ms": 12
+    },
+    {
+      "call_id": "tc_1798132294263_144",
+      "timestamp": "2026-12-24 17:11:34.296588+00:00",
+      "tool": "loki.query_range",
+      "args": {
+        "method": "GET",
+        "path": "/loki/query_range",
+        "params": {
+          "query": "{service=\"serving-api\"} |~ \"(?i)error\"",
+          "limit": 100,
+          "direction": "BACKWARD",
+          "start": "2026-12-24T17:09:17.706172+00:00",
+          "end": "2026-12-24T17:11:34.263543+00:00"
+        },
+        "json": {}
+      },
+      "result_summary": "status=success keys=['status', 'data']",
+      "error": null,
+      "duration_ms": 32
+    },
+    {
+      "call_id": "tc_1798132294303_2190",
+      "timestamp": "2026-12-24 17:11:34.322114+00:00",
+      "tool": "change_log.list",
+      "args": {
+        "method": "GET",
+        "path": "/change-log/changes",
+        "params": {
+          "limit": 100,
+          "since": "2026-12-24T17:09:17.706172+00:00",
+          "until": "2026-12-24T17:11:34.303573+00:00",
+          "component": "serving_api"
+        },
+        "json": {}
+      },
+      "result_summary": "items=1",
+      "error": null,
+      "duration_ms": 18
+    },
+    {
+      "call_id": "tc_1798132294328_1662",
+      "timestamp": "2026-12-24 17:11:34.341011+00:00",
+      "tool": "code_diff.list",
+      "args": {
+        "method": "GET",
+        "path": "/code-diff",
+        "params": {
+          "limit": 10,
+          "since": "2026-12-24T17:09:17.706172+00:00"
+        },
+        "json": {}
+      },
+      "result_summary": "keys=['source', 'since', 'data']",
+      "error": null,
+      "duration_ms": 12
+    },
+    {
+      "call_id": "tc_1798132294344_2190",
+      "timestamp": "2026-12-24 17:11:34.367664+00:00",
+      "tool": "change_log.list",
+      "args": {
+        "method": "GET",
+        "path": "/change-log/changes",
+        "params": {
+          "limit": 100,
+          "since": "2026-12-24T17:09:17.706172+00:00",
+          "until": "2026-12-24T17:11:34.344193+00:00",
+          "component": "serving_api"
+        },
+        "json": {}
+      },
+      "result_summary": "items=1",
+      "error": null,
+      "duration_ms": 23
+    },
+    {
+      "call_id": "tc_1798132294373_144",
+      "timestamp": "2026-12-24 17:11:34.402639+00:00",
+      "tool": "loki.query_range",
+      "args": {
+        "method": "GET",
+        "path": "/loki/query_range",
+        "params": {
+          "query": "{service=\"serving-api\"} |~ \"(?i)error\"",
+          "limit": 100,
+          "direction": "BACKWARD",
+          "start": "2026-12-24T17:09:17.706172+00:00",
+          "end": "2026-12-24T17:11:34.373691+00:00"
+        },
+        "json": {}
+      },
+      "result_summary": "status=success keys=['status', 'data']",
+      "error": null,
+      "duration_ms": 28
+    },
+    {
+      "call_id": "tc_1798132294409_1662",
+      "timestamp": "2026-12-24 17:11:34.425346+00:00",
+      "tool": "code_diff.list",
+      "args": {
+        "method": "GET",
+        "path": "/code-diff",
+        "params": {
+          "limit": 10,
+          "since": "2026-12-24T17:09:17.706172+00:00"
+        },
+        "json": {}
+      },
+      "result_summary": "keys=['source', 'since', 'data']",
+      "error": null,
+      "duration_ms": 15
+    },
+    {
+      "call_id": "tc_1798132294429_144",
+      "timestamp": "2026-12-24 17:11:34.474328+00:00",
+      "tool": "loki.query_range",
+      "args": {
+        "method": "GET",
+        "path": "/loki/query_range",
+        "params": {
+          "query": "{service=\"airflow-scheduler\"} |~ \"(?i)error\"",
+          "limit": 100,
+          "direction": "BACKWARD",
+          "start": "2026-12-24T17:09:17.706172+00:00",
+          "end": "2026-12-24T17:11:34.429134+00:00"
+        },
+        "json": {}
+      },
+      "result_summary": "status=success keys=['status', 'data']",
+      "error": null,
+      "duration_ms": 45
+    },
+    {
+      "call_id": "tc_1798132294481_7950",
+      "timestamp": "2026-12-24 17:11:34.596380+00:00",
+      "tool": "airflow.dag_runs",
+      "args": {
+        "method": "GET",
+        "path": "/airflow/dags/daily_pipeline/dagRuns",
+        "params": {
+          "limit": 10
+        },
+        "json": {}
+      },
+      "result_summary": "keys=['source', 'dag_id', 'data']",
+      "error": null,
+      "duration_ms": 115
+    },
+    {
+      "call_id": "tc_1798132294599_2190",
+      "timestamp": "2026-12-24 17:11:34.620472+00:00",
+      "tool": "change_log.list",
+      "args": {
+        "method": "GET",
+        "path": "/change-log/changes",
+        "params": {
+          "limit": 100,
+          "since": "2026-12-24T17:09:17.706172+00:00",
+          "until": "2026-12-24T17:11:34.599677+00:00"
+        },
+        "json": {}
+      },
+      "result_summary": "items=2",
+      "error": null,
+      "duration_ms": 20
+    },
+    {
+      "call_id": "tc_1798132294626_1662",
+      "timestamp": "2026-12-24 17:11:34.638864+00:00",
+      "tool": "code_diff.list",
+      "args": {
+        "method": "GET",
+        "path": "/code-diff",
+        "params": {
+          "limit": 10,
+          "since": "2026-12-24T17:09:17.706172+00:00"
+        },
+        "json": {}
+      },
+      "result_summary": "keys=['source', 'since', 'data']",
+      "error": null,
+      "duration_ms": 12
+    },
+    {
+      "call_id": "tc_1798132294641_3264",
+      "timestamp": "2026-12-24 17:11:34.668199+00:00",
+      "tool": "prometheus.query",
+      "args": {
+        "method": "GET",
+        "path": "/prometheus/query",
+        "params": {
+          "query": "sum(pg_stat_activity_count)"
+        },
+        "json": {}
+      },
+      "result_summary": "status=success keys=['status', 'data']",
+      "error": null,
+      "duration_ms": 26
+    },
+    {
+      "call_id": "tc_1798132294680_144",
+      "timestamp": "2026-12-24 17:11:34.705782+00:00",
+      "tool": "loki.query_range",
+      "args": {
+        "method": "GET",
+        "path": "/loki/query_range",
+        "params": {
+          "query": "{service=\"postgres\"} |~ \"(?i)error\"",
+          "limit": 100,
+          "direction": "BACKWARD",
+          "start": "2026-12-24T17:09:17.706172+00:00",
+          "end": "2026-12-24T17:11:34.680537+00:00"
+        },
+        "json": {}
+      },
+      "result_summary": "status=success keys=['status', 'data']",
+      "error": null,
+      "duration_ms": 25
+    },
+    {
+      "call_id": "tc_1798132294711_2190",
+      "timestamp": "2026-12-24 17:11:34.730859+00:00",
+      "tool": "change_log.list",
+      "args": {
+        "method": "GET",
+        "path": "/change-log/changes",
+        "params": {
+          "limit": 100,
+          "since": "2026-12-24T17:09:17.706172+00:00",
+          "until": "2026-12-24T17:11:34.711340+00:00"
+        },
+        "json": {}
+      },
+      "result_summary": "items=2",
+      "error": null,
+      "duration_ms": 19
+    }
+  ],
+  "llm_calls": [
+    {
+      "call_id": "llm_1798132293443",
+      "timestamp": "2026-12-24 17:11:33.443842+00:00",
+      "purpose": "propose_hypotheses",
+      "provider": "mock",
+      "model": "mock-deterministic",
+      "prompt_version": "v1",
+      "prompt_hash": "cf4f30b1b4e2b2a0",
+      "temperature": 0.0,
+      "max_tokens": 2000,
+      "input_tokens": null,
+      "output_tokens": null,
+      "latency_ms": 0,
+      "status": "ok",
+      "error": null
+    },
+    {
+      "call_id": "llm_1798132294092",
+      "timestamp": "2026-12-24 17:11:34.092982+00:00",
+      "purpose": "refine_hypotheses",
+      "provider": "mock",
+      "model": "mock-deterministic",
+      "prompt_version": "v1",
+      "prompt_hash": "a30b6a9f5d4755ff",
+      "temperature": 0.0,
+      "max_tokens": 2000,
+      "input_tokens": null,
+      "output_tokens": null,
+      "latency_ms": 0,
+      "status": "ok",
+      "error": null
+    },
+    {
+      "call_id": "llm_1798132294746",
+      "timestamp": "2026-12-24 17:11:34.747175+00:00",
+      "purpose": "refine_hypotheses",
+      "provider": "mock",
+      "model": "mock-deterministic",
+      "prompt_version": "v1",
+      "prompt_hash": "073e9898f4f3c71f",
+      "temperature": 0.0,
+      "max_tokens": 2000,
+      "input_tokens": null,
+      "output_tokens": null,
+      "latency_ms": 0,
+      "status": "ok",
+      "error": null
+    }
+  ]
+}

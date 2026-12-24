@@ -503,6 +503,7 @@ services:
       LLM_MODEL: ${LLM_MODEL:-claude-sonnet-5-6}
     volumes:
       - ./:/workspace
+      - investigator_data:/data:ro
       - ./platform/pipeline_repo:/opt/pipeline_repo:ro
     working_dir: /workspace
     networks: [platform, investigator_net]

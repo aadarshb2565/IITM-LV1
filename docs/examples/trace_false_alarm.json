@@ -1,0 +1,165 @@
+{
+  "run": {
+    "run_id": "run_8e37ede6f18d",
+    "incident_id": "inc_20261224170727_59c439d4",
+    "started_at": "2026-12-24 17:07:28.026952+00:00",
+    "completed_at": "2026-12-24 17:07:28.285418+00:00",
+    "status": "completed",
+    "model": "mock-deterministic",
+    "prompt_versions": {
+      "propose_hypotheses": "v1",
+      "refine_hypotheses": "v1",
+      "summarize_report": "v1"
+    },
+    "sampling": {
+      "temperature": 0.0,
+      "max_tokens": 2000,
+      "seed": null
+    },
+    "config_versions": {
+      "scoring": 2,
+      "domains": 10
+    },
+    "tool_calls": [
+      {
+        "call_id": "tc_1798132048030_2190",
+        "timestamp": "2026-12-24 17:07:28.096667+00:00",
+        "tool": "change_log.list",
+        "args": {
+          "method": "GET",
+          "path": "/change-log/changes",
+          "params": {
+            "limit": 20,
+            "since": "2026-12-24T16:37:28.030444+00:00"
+          },
+          "json": {}
+        },
+        "result_summary": "items=10",
+        "error": null,
+        "duration_ms": 66
+      },
+      {
+        "call_id": "tc_1798132048102_9691",
+        "timestamp": "2026-12-24 17:07:28.139970+00:00",
+        "tool": "prometheus.alerts",
+        "args": {
+          "method": "GET",
+          "path": "/prometheus/alerts",
+          "params": {},
+          "json": {}
+        },
+        "result_summary": "status=success keys=['status', 'data']",
+        "error": null,
+        "duration_ms": 36
+      },
+      {
+        "call_id": "tc_1798132048144_7950",
+        "timestamp": "2026-12-24 17:07:28.279600+00:00",
+        "tool": "airflow.dag_runs",
+        "args": {
+          "method": "GET",
+          "path": "/airflow/dags/daily_pipeline/dagRuns",
+          "params": {
+            "limit": 8
+          },
+          "json": {}
+        },
+        "result_summary": "keys=['source', 'dag_id', 'data']",
+        "error": null,
+        "duration_ms": 134
+      }
+    ],
+    "llm_calls": [],
+    "decision_trace": [
+      {
+        "step": "detect",
+        "result": {
+          "verdict": "FALSE_ALARM",
+          "severity": "medium",
+          "failure_domains": [
+            "pipeline_failure",
+            "api_failure_rate_limit_or_dependency"
+          ],
+          "summary": "alert=PipelineFreshnessWarning; service=serving_api; table=marts.mart_orders_daily; severity=low; summary=Transient mart freshness above soft threshold; description=A mart table briefly exceeded the soft freshness warning threshold.",
+          "evidence_ids": [
+            "ev_detect_inc_20261224170727_59c439d4",
+            "ev_detect_signals_inc_20261224170727_59c439d4"
+          ],
+          "downstream_impact": "none",
+          "confidence": 0.6
+        }
+      }
+    ],
+    "error": null
+  },
+  "decision_trace": [
+    {
+      "step": "detect",
+      "result": {
+        "verdict": "FALSE_ALARM",
+        "severity": "medium",
+        "failure_domains": [
+          "pipeline_failure",
+          "api_failure_rate_limit_or_dependency"
+        ],
+        "summary": "alert=PipelineFreshnessWarning; service=serving_api; table=marts.mart_orders_daily; severity=low; summary=Transient mart freshness above soft threshold; description=A mart table briefly exceeded the soft freshness warning threshold.",
+        "evidence_ids": [
+          "ev_detect_inc_20261224170727_59c439d4",
+          "ev_detect_signals_inc_20261224170727_59c439d4"
+        ],
+        "downstream_impact": "none",
+        "confidence": 0.6
+      }
+    }
+  ],
+  "tool_calls": [
+    {
+      "call_id": "tc_1798132048030_2190",
+      "timestamp": "2026-12-24 17:07:28.096667+00:00",
+      "tool": "change_log.list",
+      "args": {
+        "method": "GET",
+        "path": "/change-log/changes",
+        "params": {
+          "limit": 20,
+          "since": "2026-12-24T16:37:28.030444+00:00"
+        },
+        "json": {}
+      },
+      "result_summary": "items=10",
+      "error": null,
+      "duration_ms": 66
+    },
+    {
+      "call_id": "tc_1798132048102_9691",
+      "timestamp": "2026-12-24 17:07:28.139970+00:00",
+      "tool": "prometheus.alerts",
+      "args": {
+        "method": "GET",
+        "path": "/prometheus/alerts",
+        "params": {},
+        "json": {}
+      },
+      "result_summary": "status=success keys=['status', 'data']",
+      "error": null,
+      "duration_ms": 36
+    },
+    {
+      "call_id": "tc_1798132048144_7950",
+      "timestamp": "2026-12-24 17:07:28.279600+00:00",
+      "tool": "airflow.dag_runs",
+      "args": {
+        "method": "GET",
+        "path": "/airflow/dags/daily_pipeline/dagRuns",
+        "params": {
+          "limit": 8
+        },
+        "json": {}
+      },
+      "result_summary": "keys=['source', 'dag_id', 'data']",
+      "error": null,
+      "duration_ms": 134
+    }
+  ],
+  "llm_calls": []
+}
