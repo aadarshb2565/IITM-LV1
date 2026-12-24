@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.env
+.venv/
+*.egg-info/
+dist/
+build/
+reports/out/
+reports/ui/static/generated/
+platform/pipeline_repo/
+data/
+*.log
+.DS_Store

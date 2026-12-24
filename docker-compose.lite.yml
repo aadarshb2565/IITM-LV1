@@ -1,0 +1,12 @@
+# Lighter profile for constrained machines: disables grafana/alloy/node-exporter/statsd.
+services:
+  grafana:
+    profiles: ["full"]
+  alloy:
+    profiles: ["full"]
+  node-exporter:
+    profiles: ["full"]
+  statsd-exporter:
+    profiles: ["full"]
+  airflow-webserver:
+    ports: []

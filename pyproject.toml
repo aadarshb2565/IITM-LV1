@@ -1,0 +1,19 @@
+[tool.ruff]
+line-length = 140
+target-version = "py311"
+extend-exclude = ["platform/dbt", "reports", "data"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["E501", "B008"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+asyncio_mode = "auto"
+
+[tool.mypy]
+python_version = "3.11"
+warn_unused_ignores = true
+ignore_missing_imports = true
+explicit_package_bases = true

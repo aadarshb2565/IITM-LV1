@@ -1,0 +1,517 @@
+name: incident-intel
+
+x-common-env: &common-env
+  TZ: UTC
+
+networks:
+  platform:
+    name: incident-intel-platform
+  investigator_net:
+    name: incident-intel-investigator
+    # Isolated bridge: investigator has no route to platform or internet.
+    # internal:false is required for Docker to publish the investigator UI port on localhost.
+    internal: false
+    driver_opts:
+      com.docker.network.bridge.enable_ip_masquerade: "false"
+    ipam:
+      config:
+        - subnet: 172.31.250.0/24
+          gateway: 172.31.250.1
+
+volumes:
+  pg_data:
+  airflow_db:
+  airflow_logs:
+  prometheus_data:
+  loki_data:
+  grafana_data:
+  landing_data:
+  investigator_data:
+  change_log_data:
+
+services:
+  postgres:
+    image: postgres:16.4-alpine
+    environment:
+      <<: *common-env
+      POSTGRES_DB: ${POSTGRES_DB:-warehouse}
+      POSTGRES_USER: ${POSTGRES_USER:-warehouse}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-warehouse_local_dev}
+      WAREHOUSE_READONLY_USER: ${WAREHOUSE_READONLY_USER:-investigator_ro}
+      WAREHOUSE_READONLY_PASSWORD: ${WAREHOUSE_READONLY_PASSWORD:-investigator_ro_local}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ./platform/postgres/init:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "${WAREHOUSE_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-warehouse} -d ${POSTGRES_DB:-warehouse}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [platform]
+
+  fake-gcs:
+    image: fsouza/fake-gcs-server:1.49.3
+    command: ["-scheme", "http", "-port", "4443", "-external-url", "http://fake-gcs:4443", "-filesystem-root", "/data"]
+    volumes:
+      - landing_data:/data
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:4443/storage/v1/b"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [platform]
+
+  source-api:
+    build:
+      context: .
+      dockerfile: services/source_api/Dockerfile
+    environment:
+      <<: *common-env
+      SOURCE_API_DB: /data/source.db
+    volumes:
+      - ./services/source_api:/app/services/source_api:ro
+      - investigator_data:/data
+    ports:
+      - "${SOURCE_API_PORT:-8101}:8101"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8101/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [platform]
+
+  serving-api:
+    build:
+      context: .
+      dockerfile: services/serving_api/Dockerfile
+    environment:
+      <<: *common-env
+      WAREHOUSE_DSN: postgresql://${POSTGRES_USER:-warehouse}:${POSTGRES_PASSWORD:-warehouse_local_dev}@postgres:5432/${POSTGRES_DB:-warehouse}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "${SERVING_API_PORT:-8102}:8102"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8102/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [platform]
+
+  change-log:
+    build:
+      context: .
+      dockerfile: services/change_log/Dockerfile
+    environment:
+      <<: *common-env
+      CHANGE_LOG_DB: /data/change_log.db
+      SEED_DIR: /seed
+    volumes:
+      - change_log_data:/data
+      - ./platform/change_log_seed:/seed:ro
+    ports:
+      - "${CHANGE_LOG_PORT:-8103}:8103"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8103/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [platform]
+
+  airflow-init:
+    build:
+      context: .
+      dockerfile: platform/airflow/Dockerfile
+    environment: &airflow-env
+      <<: *common-env
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@airflow-db:5432/airflow
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__WEBSERVER__EXPOSE_CONFIG: "false"
+      AIRFLOW__API__AUTH_BACKENDS: "airflow.api.auth.backend.basic_auth,airflow.api.auth.backend.session"
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "false"
+      AIRFLOW__METRICS__STATSD_ON: "true"
+      AIRFLOW__METRICS__STATSD_HOST: statsd-exporter
+      AIRFLOW__METRICS__STATSD_PORT: "9125"
+      AIRFLOW__METRICS__STATSD_PREFIX: airflow
+      AIRFLOW_CONN_WAREHOUSE: postgresql://${POSTGRES_USER:-warehouse}:${POSTGRES_PASSWORD:-warehouse_local_dev}@postgres:5432/${POSTGRES_DB:-warehouse}
+      SOURCE_API_URL: http://source-api:8101
+      FAKE_GCS_ENDPOINT: http://fake-gcs:4443
+      LANDING_BUCKET: landing
+      CHANGE_LOG_URL: http://change-log:8103
+      DBT_PROJECT_DIR: /opt/dbt
+      DBT_PROFILES_DIR: /opt/dbt
+    command: ["bash", "-c", "airflow db migrate && airflow users create --username admin --password admin --firstname Admin --lastname User --role Admin --email admin@example.com || true"]
+    depends_on:
+      airflow-db:
+        condition: service_healthy
+    networks: [platform]
+
+  airflow-db:
+    image: postgres:16.4-alpine
+    environment:
+      POSTGRES_DB: airflow
+      POSTGRES_USER: airflow
+      POSTGRES_PASSWORD: airflow
+    volumes:
+      - airflow_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U airflow -d airflow"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [platform]
+
+  airflow-webserver:
+    build:
+      context: .
+      dockerfile: platform/airflow/Dockerfile
+    environment: *airflow-env
+    command: ["airflow", "webserver"]
+    ports:
+      - "${AIRFLOW_PORT:-8080}:8080"
+    depends_on:
+      airflow-init:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      fake-gcs:
+        condition: service_healthy
+      source-api:
+        condition: service_healthy
+      change-log:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+    volumes:
+      - airflow_logs:/opt/airflow/logs
+      - ./platform/airflow/dags:/opt/airflow/dags:ro
+      - ./platform/dbt:/opt/dbt:rw
+      - ./platform/pipeline_repo:/opt/pipeline_repo:ro
+    networks: [platform]
+
+  airflow-scheduler:
+    build:
+      context: .
+      dockerfile: platform/airflow/Dockerfile
+    environment: *airflow-env
+    command: ["airflow", "scheduler"]
+    depends_on:
+      airflow-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "airflow jobs check --job-type SchedulerJob --hostname $(hostname) || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 20
+    volumes:
+      - airflow_logs:/opt/airflow/logs
+      - ./platform/airflow/dags:/opt/airflow/dags:ro
+      - ./platform/dbt:/opt/dbt:rw
+      - ./platform/pipeline_repo:/opt/pipeline_repo:ro
+    networks: [platform]
+
+  statsd-exporter:
+    image: prom/statsd-exporter:v0.27.1
+    command: ["--statsd.mapping-config=/etc/statsd/mapping.yml"]
+    volumes:
+      - ./platform/prometheus/statsd-mapping.yml:/etc/statsd/mapping.yml:ro
+    networks: [platform]
+
+  postgres-exporter:
+    image: prometheuscommunity/postgres-exporter:v0.15.0
+    environment:
+      DATA_SOURCE_NAME: postgresql://${POSTGRES_USER:-warehouse}:${POSTGRES_PASSWORD:-warehouse_local_dev}@postgres:5432/${POSTGRES_DB:-warehouse}?sslmode=disable
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [platform]
+
+  node-exporter:
+    image: prom/node-exporter:v1.8.2
+    networks: [platform]
+
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --web.enable-lifecycle
+    volumes:
+      - ./platform/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./platform/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus_data:/prometheus
+    ports:
+      - "${PROMETHEUS_PORT:-9090}:9090"
+    depends_on:
+      - alertmanager
+      - statsd-exporter
+      - postgres-exporter
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:9090/-/healthy"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [platform]
+
+  alertmanager:
+    image: prom/alertmanager:v0.27.0
+    command: ["--config.file=/etc/alertmanager/alertmanager.yml", "--storage.path=/alertmanager"]
+    volumes:
+      - ./platform/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+    ports:
+      - "${ALERTMANAGER_PORT:-9093}:9093"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:9093/-/healthy"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [platform, investigator_net]
+
+  loki:
+    image: grafana/loki:3.1.1
+    command: ["-config.file=/etc/loki/config.yml"]
+    volumes:
+      - ./platform/loki/config.yml:/etc/loki/config.yml:ro
+      - loki_data:/loki
+    ports:
+      - "${LOKI_PORT:-3100}:3100"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3100/ready"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    networks: [platform]
+
+  metrics-exporter:
+    build:
+      context: .
+      dockerfile: platform/metrics_exporter/Dockerfile
+    environment:
+      WAREHOUSE_DSN: postgresql://${POSTGRES_USER:-warehouse}:${POSTGRES_PASSWORD:-warehouse_local_dev}@postgres:5432/${POSTGRES_DB:-warehouse}
+      POLL_SECONDS: "15"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:9108/metrics')"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+    networks: [platform]
+
+  alloy:
+    image: grafana/alloy:v1.3.1
+    command: ["run", "/etc/alloy/config.alloy", "--server.http.listen-addr=0.0.0.0:12345"]
+    volumes:
+      - ./platform/alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - airflow_logs:/var/log/airflow:ro
+    depends_on:
+      - loki
+    networks: [platform]
+
+  grafana:
+    image: grafana/grafana:11.2.0
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./platform/grafana/provisioning:/etc/grafana/provisioning:ro
+    ports:
+      - "${GRAFANA_PORT:-3000}:3000"
+    depends_on:
+      - prometheus
+      - loki
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/api/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    networks: [platform]
+
+  toxiproxy:
+    image: ghcr.io/shopify/toxiproxy:2.9.0
+    ports:
+      - "8474:8474"
+    networks: [platform]
+
+  gateway:
+    build:
+      context: .
+      dockerfile: services/gateway/Dockerfile
+    environment:
+      <<: *common-env
+      GATEWAY_TOKEN: ${GATEWAY_TOKEN:-gateway-local-token}
+      PROMETHEUS_URL: http://prometheus:9090
+      LOKI_URL: http://loki:3100
+      AIRFLOW_URL: http://airflow-webserver:8080
+      AIRFLOW_USER: admin
+      AIRFLOW_PASSWORD: admin
+      FAKE_GCS_URL: http://fake-gcs:4443
+      CHANGE_LOG_URL: http://change-log:8103
+      WAREHOUSE_READER_URL: http://warehouse-reader:8091
+      TOPOLOGY_PATH: /config/topology.yaml
+      PIPELINE_REPO: /opt/pipeline_repo
+      LLM_PROVIDER: ${LLM_PROVIDER:-mock}
+      LLM_MODEL: ${LLM_MODEL:-mock-deterministic}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://api.openai.com/v1}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_BASE_URL: ${GEMINI_BASE_URL:-https://generativelanguage.googleapis.com/v1beta}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ANTHROPIC_BASE_URL: ${ANTHROPIC_BASE_URL:-https://api.anthropic.com}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      ALLOWED_LLM_PROVIDERS: ${ALLOWED_LLM_PROVIDERS:-anthropic,openai,gemini,ollama,mock}
+      ALLOWED_LLM_MODELS: ${ALLOWED_LLM_MODELS:-}
+    volumes:
+      - ./config:/config:ro
+      - ./platform/pipeline_repo:/opt/pipeline_repo:ro
+    depends_on:
+      - prometheus
+      - loki
+      - change-log
+      - warehouse-reader
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8090/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [platform, investigator_net]
+
+  warehouse-reader:
+    build:
+      context: .
+      dockerfile: services/warehouse_reader/Dockerfile
+    environment:
+      <<: *common-env
+      WAREHOUSE_DSN: postgresql://${WAREHOUSE_READONLY_USER:-investigator_ro}:${WAREHOUSE_READONLY_PASSWORD:-investigator_ro_local}@postgres:5432/${POSTGRES_DB:-warehouse}
+      QUERY_TIMEOUT_MS: 5000
+      MAX_ROWS: 200
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8091/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [platform, investigator_net]
+
+  investigator:
+    build:
+      context: .
+      dockerfile: services/investigator/Dockerfile
+    environment:
+      <<: *common-env
+      GATEWAY_URL: http://gateway:8090
+      GATEWAY_TOKEN: ${GATEWAY_TOKEN:-gateway-local-token}
+      LLM_PROVIDER: ${LLM_PROVIDER:-mock}
+      LLM_MODEL: ${LLM_MODEL:-mock-deterministic}
+      LLM_TEMPERATURE: ${LLM_TEMPERATURE:-0}
+      LLM_MAX_TOKENS: ${LLM_MAX_TOKENS:-2000}
+      LLM_SEED: ${LLM_SEED:-}
+      INVESTIGATOR_DB: ${INVESTIGATOR_DB:-/data/incidents.db}
+      CONFIG_DIR: /config
+      PROMPTS_DIR: /prompts
+      KNOWLEDGE_DIR: /knowledge
+      REPORTS_DIR: /reports/out
+      PIPELINE_REPO: /opt/pipeline_repo
+      TOPOLOGY_PATH: /config/topology.yaml
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    volumes:
+      - investigator_data:/data
+      - ./config:/config:ro
+      - ./prompts:/prompts:ro
+      - ./knowledge:/knowledge:ro
+      - ./reports:/reports
+      - ./platform/pipeline_repo:/opt/pipeline_repo:ro
+    ports:
+      - "${INVESTIGATOR_UI_PORT:-8088}:8088"
+    depends_on:
+      gateway:
+        condition: service_healthy
+      alertmanager:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8088/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [investigator_net]
+
+  injector:
+    build:
+      context: .
+      dockerfile: services/injector/Dockerfile
+    environment:
+      <<: *common-env
+      SOURCE_API_URL: http://source-api:8101
+      WAREHOUSE_DSN: postgresql://${POSTGRES_USER:-warehouse}:${POSTGRES_PASSWORD:-warehouse_local_dev}@postgres:5432/${POSTGRES_DB:-warehouse}
+      AIRFLOW_URL: http://airflow-webserver:8080
+      AIRFLOW_USER: admin
+      AIRFLOW_PASSWORD: admin
+      PROMETHEUS_URL: http://prometheus:9090
+      CHANGE_LOG_URL: http://change-log:8103
+      TOXIPROXY_URL: http://toxiproxy:8474
+      FAKE_GCS_URL: http://fake-gcs:4443
+      DBT_PROJECT_DIR: /opt/dbt
+      PIPELINE_REPO_DIR: /opt/pipeline_repo
+    command: ["uvicorn", "injector.api:app", "--host", "0.0.0.0", "--port", "8092"]
+    volumes:
+      - ./platform/dbt:/opt/dbt
+      - ./platform/pipeline_repo:/opt/pipeline_repo
+      - ./config:/config:ro
+    depends_on:
+      - postgres
+      - source-api
+      - change-log
+      - toxiproxy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8092/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [platform]
+
+  tools:
+    build:
+      context: .
+      dockerfile: services/tools/Dockerfile
+    environment:
+      <<: *common-env
+      PYTHONPATH: /workspace:/workspace/services/investigator:/workspace/services/gateway:/workspace/services/warehouse_reader:/workspace/services/change_log:/workspace/services/injector
+      GATEWAY_URL: http://gateway:8090
+      GATEWAY_TOKEN: ${GATEWAY_TOKEN:-gateway-local-token}
+      INVESTIGATOR_URL: http://investigator:8088
+      INJECTOR_URL: http://injector:8092
+      PROMETHEUS_URL: http://prometheus:9090
+      AIRFLOW_URL: http://airflow-webserver:8080
+      CHANGE_LOG_URL: http://change-log:8103
+      SOURCE_API_URL: http://source-api:8101
+      WAREHOUSE_DSN: postgresql://${POSTGRES_USER:-warehouse}:${POSTGRES_PASSWORD:-warehouse_local_dev}@postgres:5432/${POSTGRES_DB:-warehouse}
+      LLM_MODEL: ${LLM_MODEL:-claude-sonnet-5-6}
+    volumes:
+      - ./:/workspace
+      - ./platform/pipeline_repo:/opt/pipeline_repo:ro
+    working_dir: /workspace
+    networks: [platform, investigator_net]
+    profiles: ["tools"]
+
+  netprobe:
+    image: python:3.11-slim
+    command: ["python", "/netprobe.py"]
+    volumes:
+      - ./scripts/netprobe.py:/netprobe.py:ro
+    networks: [investigator_net]
+    profiles: ["tools"]

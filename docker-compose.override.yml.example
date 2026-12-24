@@ -1,0 +1,5 @@
+# Optional local overrides (copy to docker-compose.override.yml, not committed)
+services:
+  investigator:
+    environment:
+      LOG_LEVEL: DEBUG
