@@ -1,0 +1,470 @@
+{
+  "$defs": {
+    "CausalLink": {
+      "properties": {
+        "cause": {
+          "title": "Cause",
+          "type": "string"
+        },
+        "effect": {
+          "title": "Effect",
+          "type": "string"
+        },
+        "mechanism": {
+          "title": "Mechanism",
+          "type": "string"
+        },
+        "evidence_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "confidence_note": {
+          "default": "",
+          "title": "Confidence Note",
+          "type": "string"
+        }
+      },
+      "required": [
+        "cause",
+        "effect",
+        "mechanism"
+      ],
+      "title": "CausalLink",
+      "type": "object"
+    },
+    "CheckSpec": {
+      "properties": {
+        "check_type": {
+          "enum": [
+            "metric_baseline",
+            "log_pattern",
+            "change_correlation",
+            "code_diff_correlation",
+            "schema_diff",
+            "data_stats",
+            "freshness",
+            "task_run_history",
+            "dependency_health",
+            "resource_saturation"
+          ],
+          "title": "Check Type",
+          "type": "string"
+        },
+        "params": {
+          "additionalProperties": true,
+          "title": "Params",
+          "type": "object"
+        },
+        "purpose": {
+          "default": "",
+          "title": "Purpose",
+          "type": "string"
+        },
+        "expected": {
+          "anyOf": [
+            {
+              "enum": [
+                "support",
+                "refute",
+                "either"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": "either",
+          "title": "Expected"
+        }
+      },
+      "required": [
+        "check_type"
+      ],
+      "title": "CheckSpec",
+      "type": "object"
+    },
+    "DiagnosisStatus": {
+      "enum": [
+        "DIAGNOSED",
+        "INCONCLUSIVE",
+        "FAILED"
+      ],
+      "title": "DiagnosisStatus",
+      "type": "string"
+    },
+    "EvidenceItem": {
+      "properties": {
+        "evidence_id": {
+          "title": "Evidence Id",
+          "type": "string"
+        },
+        "source": {
+          "title": "Source",
+          "type": "string"
+        },
+        "kind": {
+          "title": "Kind",
+          "type": "string"
+        },
+        "query": {
+          "title": "Query",
+          "type": "string"
+        },
+        "time_range": {
+          "additionalProperties": true,
+          "title": "Time Range",
+          "type": "object"
+        },
+        "value": {
+          "default": null,
+          "title": "Value"
+        },
+        "summary": {
+          "title": "Summary",
+          "type": "string"
+        },
+        "redacted": {
+          "default": true,
+          "title": "Redacted",
+          "type": "boolean"
+        },
+        "collected_at": {
+          "format": "date-time",
+          "title": "Collected At",
+          "type": "string"
+        },
+        "metadata": {
+          "additionalProperties": true,
+          "title": "Metadata",
+          "type": "object"
+        }
+      },
+      "required": [
+        "evidence_id",
+        "source",
+        "kind",
+        "query",
+        "summary"
+      ],
+      "title": "EvidenceItem",
+      "type": "object"
+    },
+    "FailureDomain": {
+      "enum": [
+        "pipeline_failure",
+        "schema_or_contract_change",
+        "sql_or_transformation_error",
+        "service_degradation_or_misconfiguration",
+        "authentication_permissions_connectivity",
+        "infrastructure_or_config_change",
+        "api_failure_rate_limit_or_dependency",
+        "bad_source_data",
+        "framework_or_application_defect",
+        "other"
+      ],
+      "title": "FailureDomain",
+      "type": "string"
+    },
+    "Hypothesis": {
+      "properties": {
+        "hypothesis_id": {
+          "title": "Hypothesis Id",
+          "type": "string"
+        },
+        "component": {
+          "title": "Component",
+          "type": "string"
+        },
+        "failure_domain": {
+          "$ref": "#/$defs/FailureDomain"
+        },
+        "mechanism": {
+          "title": "Mechanism",
+          "type": "string"
+        },
+        "causal_chain": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Causal Chain",
+          "type": "array"
+        },
+        "disconfirming_check": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Disconfirming Check"
+        },
+        "checks": {
+          "items": {
+            "$ref": "#/$defs/CheckSpec"
+          },
+          "title": "Checks",
+          "type": "array"
+        },
+        "prior": {
+          "default": 0.0,
+          "title": "Prior",
+          "type": "number"
+        },
+        "source": {
+          "default": "llm",
+          "enum": [
+            "llm",
+            "system"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "score": {
+          "default": 0.0,
+          "title": "Score",
+          "type": "number"
+        },
+        "confidence": {
+          "default": 0.0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "rejected": {
+          "default": false,
+          "title": "Rejected",
+          "type": "boolean"
+        },
+        "rejection_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rejection Reason"
+        },
+        "evidence_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "hypothesis_id",
+        "component",
+        "failure_domain",
+        "mechanism"
+      ],
+      "title": "Hypothesis",
+      "type": "object"
+    },
+    "Severity": {
+      "enum": [
+        "critical",
+        "high",
+        "medium",
+        "low"
+      ],
+      "title": "Severity",
+      "type": "string"
+    },
+    "TimelineEvent": {
+      "properties": {
+        "timestamp": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Timestamp"
+        },
+        "source": {
+          "title": "Source",
+          "type": "string"
+        },
+        "event": {
+          "title": "Event",
+          "type": "string"
+        },
+        "evidence_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "source",
+        "event"
+      ],
+      "title": "TimelineEvent",
+      "type": "object"
+    },
+    "Verdict": {
+      "enum": [
+        "REAL",
+        "FALSE_ALARM",
+        "UNCERTAIN"
+      ],
+      "title": "Verdict",
+      "type": "string"
+    }
+  },
+  "properties": {
+    "schema_version": {
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "incident_id": {
+      "title": "Incident Id",
+      "type": "string"
+    },
+    "generated_at": {
+      "format": "date-time",
+      "title": "Generated At",
+      "type": "string"
+    },
+    "status": {
+      "$ref": "#/$defs/DiagnosisStatus"
+    },
+    "verdict": {
+      "$ref": "#/$defs/Verdict"
+    },
+    "severity": {
+      "$ref": "#/$defs/Severity"
+    },
+    "failure_domains": {
+      "items": {
+        "$ref": "#/$defs/FailureDomain"
+      },
+      "title": "Failure Domains",
+      "type": "array"
+    },
+    "title": {
+      "title": "Title",
+      "type": "string"
+    },
+    "symptom_summary": {
+      "title": "Symptom Summary",
+      "type": "string"
+    },
+    "timeline": {
+      "items": {
+        "$ref": "#/$defs/TimelineEvent"
+      },
+      "title": "Timeline",
+      "type": "array"
+    },
+    "hypotheses": {
+      "items": {
+        "$ref": "#/$defs/Hypothesis"
+      },
+      "title": "Hypotheses",
+      "type": "array"
+    },
+    "top_hypothesis_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Top Hypothesis Id"
+    },
+    "confidence": {
+      "default": 0.0,
+      "title": "Confidence",
+      "type": "number"
+    },
+    "confidence_label": {
+      "default": "uncalibrated evidence score",
+      "title": "Confidence Label",
+      "type": "string"
+    },
+    "confidence_explanation": {
+      "default": "",
+      "title": "Confidence Explanation",
+      "type": "string"
+    },
+    "causal_chain": {
+      "items": {
+        "$ref": "#/$defs/CausalLink"
+      },
+      "title": "Causal Chain",
+      "type": "array"
+    },
+    "evidence": {
+      "items": {
+        "$ref": "#/$defs/EvidenceItem"
+      },
+      "title": "Evidence",
+      "type": "array"
+    },
+    "rejected_hypotheses": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Rejected Hypotheses",
+      "type": "array"
+    },
+    "missing_evidence": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Missing Evidence",
+      "type": "array"
+    },
+    "recommended_next_checks": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Recommended Next Checks",
+      "type": "array"
+    },
+    "limits": {
+      "additionalProperties": true,
+      "title": "Limits",
+      "type": "object"
+    },
+    "run_metadata": {
+      "additionalProperties": true,
+      "title": "Run Metadata",
+      "type": "object"
+    }
+  },
+  "required": [
+    "incident_id",
+    "status",
+    "verdict",
+    "severity",
+    "title",
+    "symptom_summary"
+  ],
+  "title": "Incident Intelligence Diagnosis Report (Level 1)",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Schema-validated diagnosis report. Confidence is an uncalibrated evidence score computed by deterministic code."
+}
