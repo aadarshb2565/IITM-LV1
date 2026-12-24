@@ -1,0 +1,4 @@
+scenarios_file: evaluation/scenarios.yaml
+results_dir: reports/eval
+baseline_wait_seconds: 20
+report_timeout_seconds: 300

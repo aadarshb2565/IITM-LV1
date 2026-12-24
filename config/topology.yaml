@@ -1,0 +1,117 @@
+# Environment/topology config only. No incident names or scenario-specific rules.
+orchestration:
+  dag_ids: ["daily_pipeline"]
+  schemas: ["raw", "staging", "marts", "ops"]
+  timestamp_column: "updated_at"
+  freshness_max_age_minutes: 60
+
+code_repository:
+  path: /opt/pipeline_repo
+  window_minutes: 180
+
+services:
+  source_api:
+    kind: http_api
+    namespace: platform
+    signals:
+      metrics: ["up{job=\"source-api\"}"]
+      logs: ["service=source-api"]
+  landing_zone:
+    kind: object_storage
+    namespace: platform
+    signals:
+      metrics: ["gcs_request_errors_total"]
+  postgres_warehouse:
+    kind: postgres
+    namespace: platform
+    signals:
+      metrics: ["pg_up", "pg_stat_activity_count"]
+      logs: ["service=postgres"]
+  airflow_scheduler:
+    kind: orchestrator
+    namespace: platform
+    signals:
+      metrics: ["airflow_scheduler_heartbeat"]
+      logs: ["service=airflow-scheduler"]
+  airflow_webserver:
+    kind: orchestrator
+    namespace: platform
+    signals:
+      metrics: ["up{job=\"airflow-webserver\"}"]
+      logs: ["service=airflow-webserver"]
+  dbt_runner:
+    kind: transformation
+    namespace: platform
+    signals:
+      logs: ["service=airflow-scheduler"]
+  serving_api:
+    kind: http_api
+    namespace: platform
+    signals:
+      metrics: ["up{job=\"serving-api\"}"]
+      logs: ["service=serving-api"]
+  prometheus:
+    kind: observability
+    namespace: platform
+    signals:
+      metrics: ["up{job=\"prometheus\"}"]
+  loki:
+    kind: observability
+    namespace: platform
+    signals:
+      metrics: ["up{job=\"loki\"}"]
+  change_log:
+    kind: metadata
+    namespace: platform
+    signals:
+      metrics: ["up{job=\"change-log\"}"]
+
+datasets:
+  raw_orders:
+    kind: table
+    table: raw.orders
+    owner: ingestion
+  raw_customers:
+    kind: table
+    table: raw.customers
+    owner: ingestion
+  stg_orders:
+    kind: table
+    table: staging.stg_orders
+    owner: dbt
+  stg_customers:
+    kind: table
+    table: staging.stg_customers
+    owner: dbt
+  mart_orders_daily:
+    kind: table
+    table: marts.mart_orders_daily
+    owner: dbt
+  mart_customer_ltv:
+    kind: table
+    table: marts.mart_customer_ltv
+    owner: dbt
+
+dependencies:
+  - [source_api, landing_zone]
+  - [landing_zone, raw_orders]
+  - [landing_zone, raw_customers]
+  - [raw_orders, stg_orders]
+  - [raw_customers, stg_customers]
+  - [stg_orders, mart_orders_daily]
+  - [stg_orders, mart_customer_ltv]
+  - [stg_customers, mart_customer_ltv]
+  - [mart_orders_daily, serving_api]
+  - [mart_customer_ltv, serving_api]
+  - [postgres_warehouse, raw_orders]
+  - [postgres_warehouse, raw_customers]
+  - [postgres_warehouse, stg_orders]
+  - [postgres_warehouse, stg_customers]
+  - [postgres_warehouse, mart_orders_daily]
+  - [postgres_warehouse, mart_customer_ltv]
+  - [airflow_scheduler, dbt_runner]
+  - [airflow_scheduler, landing_zone]
+  - [dbt_runner, stg_orders]
+  - [dbt_runner, stg_customers]
+  - [dbt_runner, mart_orders_daily]
+  - [dbt_runner, mart_customer_ltv]
