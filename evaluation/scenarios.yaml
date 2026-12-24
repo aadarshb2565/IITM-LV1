@@ -1,0 +1,85 @@
+# Evaluation scenarios. Expected labels are for scoring only; investigator never sees them.
+# `split: held_out` scenarios are excluded from tuning and reported separately.
+# `expected_alert` identifies the harness's target alert (multiple alerts can fire per fault).
+scenarios:
+  - name: dbt_sql_error
+    inject: dbt_sql_error
+    expected_alert: PipelineTaskFailed
+    split: tuning
+    expected:
+      verdict: REAL
+      domains: [sql_or_transformation_error]
+      component: dbt_runner
+  - name: source_outage
+    inject: source_outage
+    expected_alert: PipelineTaskFailed
+    split: tuning
+    expected:
+      verdict: REAL
+      domains: [api_failure_rate_limit_or_dependency, pipeline_failure]
+      component: source_api
+  - name: schema_drift
+    inject: schema_drift
+    expected_alert: PipelineTaskFailed
+    split: tuning
+    expected:
+      verdict: REAL
+      domains: [schema_or_contract_change]
+      component: raw_orders
+  - name: bad_data
+    inject: bad_data
+    expected_alert: PipelineTaskFailed
+    split: tuning
+    expected:
+      verdict: REAL
+      domains: [bad_source_data]
+      component: raw_orders
+  - name: freshness_staleness
+    inject: freshness_staleness
+    expected_alert: PipelineFreshnessBreach
+    split: tuning
+    expected:
+      verdict: REAL
+      domains: [pipeline_failure, infrastructure_or_config_change]
+      component: airflow_scheduler
+  - name: false_alarm_metric_blip
+    inject: false_alarm_metric_blip
+    expected_alert: PipelineFreshnessWarning
+    split: tuning
+    expected:
+      verdict: FALSE_ALARM
+      domains: []
+      component: ""
+  - name: storage_unavailable
+    inject: storage_unavailable
+    expected_alert: PipelineTaskFailed
+    split: held_out
+    expected:
+      verdict: REAL
+      domains: [service_degradation_or_misconfiguration, pipeline_failure]
+      component: landing_zone
+  - name: false_alarm_config_touch
+    inject: false_alarm_config_touch
+    expected_alert: PipelineFreshnessWarning
+    split: held_out
+    expected:
+      verdict: FALSE_ALARM
+      domains: []
+      component: ""
+  - name: red_herring_then_dbt_error
+    inject: red_herring_then_dbt_error
+    expected_alert: PipelineTaskFailed
+    split: held_out
+    expected:
+      verdict: REAL
+      domains: [sql_or_transformation_error]
+      component: dbt_runner
+  - name: ambiguous_inconclusive
+    inject: ambiguous_inconclusive
+    expected_alert: PipelineFreshnessBreach
+    split: held_out
+    expected:
+      verdict: REAL
+      inconclusive: true
+      domains: []
+      component: ""
