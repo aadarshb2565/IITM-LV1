@@ -93,3 +93,68 @@ def test_false_alarm_proposes_no_change():
     assert "No fix is proposed" in rec.summary
     assert "No code" in " ".join(rec.proposed_changes[0].steps)
     assert pkg.status == ApprovalStatus.AWAITING_HUMAN_APPROVAL
+
+
+def test_reversed_patch_applies_cleanly_and_matches_instructions(tmp_path):
+    """A real git diff reversed by build_remediation must restore the pre-commit file."""
+    import subprocess
+    from pathlib import Path
+
+    import yaml
+
+    repo = tmp_path / "repo"
+    (repo / "dbt" / "models" / "staging").mkdir(parents=True)
+    target = Path("dbt/models/staging/model.sql")
+    good = "select\n  event_ts,\n  updated_at\nfrom raw.orders\n"
+    bad = "select\n  event_ts,\n  updated_at,\n  bad_column -- injected defect\nfrom raw.orders\n"
+    (repo / target).write_text(good)
+    base_blob = subprocess.run(["git", "hash-object", str(repo / target)], cwd=repo,
+                               capture_output=True, text=True, check=True).stdout.strip()
+
+    def git(*args: str) -> str:
+        return subprocess.run(["git", *args], cwd=repo, capture_output=True, text=True, check=True).stdout
+
+    git("init", "-q")
+    git("config", "user.email", "test@example.com")
+    git("config", "user.name", "Test")
+    git("add", ".")
+    git("commit", "-q", "-m", "baseline")
+    (repo / target).write_text(bad)
+    git("add", ".")
+    git("commit", "-q", "-m", "Adjust staging projection")
+    bad_blob = subprocess.run(["git", "hash-object", str(repo / target)], cwd=repo,
+                              capture_output=True, text=True, check=True).stdout.strip()
+    diff_excerpt = git("show", "--format=", "--unified=1", "--stat", "HEAD")
+
+    rep = _report()
+    rep.evidence[0].value = {"commits": [{
+        "sha": git("rev-parse", "HEAD").strip(),
+        "message": "Adjust staging projection",
+        "files": [str(target)],
+        "diff_excerpt": diff_excerpt,
+    }]}
+    topo = TopologyGraph.from_config(yaml.safe_load(Path("config/topology.yaml").read_text()))
+    rec, pkg = build_remediation(rep, topo)
+    assert rec.kind == RemediationKind.PROPOSED_FIX
+    assert pkg.status == ApprovalStatus.AWAITING_HUMAN_APPROVAL
+    change = rec.proposed_changes[0]
+    assert change.diff
+    assert change.diff.startswith("diff --git ")
+    assert f"index {bad_blob[:7]}..{base_blob[:7]}" in change.diff
+    assert "@@ -2,4 +2,3 @@" in change.diff
+    assert change.diff.endswith("\n")
+    steps = " ".join(change.steps)
+    assert "NOT applied" in steps
+    assert "bad_column -- injected defect" in steps
+    assert "updated_at" in steps
+    assert "Remove the added line(s)" not in steps
+
+    work = tmp_path / "post_commit"
+    work.mkdir()
+    (work / target).parent.mkdir(parents=True)
+    (work / target).write_text(bad)
+    patch = tmp_path / "reversal.patch"
+    patch.write_text(change.diff)
+    subprocess.run(["git", "apply", "--check", str(patch)], cwd=work, check=True, capture_output=True, text=True)
+    subprocess.run(["git", "apply", str(patch)], cwd=work, check=True, capture_output=True, text=True)
+    assert (work / target).read_text() == good

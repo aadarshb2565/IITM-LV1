@@ -1028,6 +1028,8 @@ def _render_approval_markdown(report: DiagnosisReport) -> str:
     for ch in rec.proposed_changes:
         if ch.diff:
             lines.append("")
+            lines.append("Proposed patch (review required; NOT applied):")
+            lines.append("")
             lines.append("```diff")
             lines.append(ch.diff)
             lines.append("```")

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from investigator.models import (
@@ -16,6 +17,9 @@ from investigator.models import (
     ValidationPlan,
     Verdict,
 )
+
+HUNK_RE = re.compile(r"^@@ -(\d+(?:,\d+)?) \+(\d+(?:,\d+)?) @@(.*)$")
+INDEX_RE = re.compile(r"^(index )([0-9a-f]+)\.\.([0-9a-f]+)(.*)$")
 
 
 def build_remediation(report: DiagnosisReport, topology: Any) -> tuple[RemediationRecommendation, ApprovalPackage]:
@@ -225,16 +229,23 @@ def _fix_recommendation(report: DiagnosisReport, top: Any, cited_ids: list[str],
             confidence_note="Diagnosis is supported, but the exact safe patch is not fully determined from available evidence.",
         )
 
-    added_lines = [line[1:].strip().rstrip(",") for line in diff_text.splitlines()
-                   if line.startswith("+") and not line.startswith("+++") and line[1:].strip()]
-    removal_hint = (
-        "Remove the added line(s) shown in the diff: "
-        + "; ".join(added_lines[:3]) + "."
-        if added_lines else "Revert the changes shown in the diff for the affected file."
-    )
+    reversed_diff = _reverse_hint(diff_text)
+    removed_by_patch = [line[1:].strip() for line in reversed_diff.splitlines()
+                        if line.startswith("-") and not line.startswith("---") and line[1:].strip()]
+    restored_by_patch = [line[1:].strip() for line in reversed_diff.splitlines()
+                         if line.startswith("+") and not line.startswith("+++") and line[1:].strip()]
+    if removed_by_patch or restored_by_patch:
+        parts = []
+        if removed_by_patch:
+            parts.append("remove " + "; ".join(f"`{line}`" for line in removed_by_patch[:3]))
+        if restored_by_patch:
+            parts.append("restore " + "; ".join(f"`{line}`" for line in restored_by_patch[:3]))
+        removal_hint = "Apply the reversed patch below: " + " and ".join(parts) + "."
+    else:
+        removal_hint = "Apply the reversed patch below for the affected file."
     steps = [
         f"Review commit {sha} ({message}) affecting {target}.",
-        f"Prepare a patch that reverses the observed change: {removal_hint}",
+        f"Review the reversed patch for {target} (review required; NOT applied): {removal_hint}",
         "Have a human review and approve the exact patch before any file is changed.",
         "After approval, apply the patch in a development or staging environment first (human action).",
     ]
@@ -283,7 +294,7 @@ def _fix_recommendation(report: DiagnosisReport, top: Any, cited_ids: list[str],
                 summary=f"Revert the observed change in {target}.",
                 change_type="code_revert",
                 target=target,
-                diff=_reverse_hint(diff_text),
+                diff=reversed_diff,
                 steps=steps,
                 evidence_ids=evidence_ids,
             )
@@ -360,22 +371,35 @@ def _first_commit(ev: EvidenceItem | None) -> dict | None:
 
 
 def _reverse_hint(diff_text: str) -> str:
+    """Return a valid reversed unified diff that `git apply` can consume.
+
+    `git show --stat` output is trimmed to the unified diff; `index` hashes and
+    hunk line counts are swapped, and `+`/`-` lines are flipped. File headers stay
+    `--- a/<path>` / `+++ b/<path>` because the reversed patch turns the observed
+    post-commit file back into the pre-commit file.
+    """
+    lines = diff_text.splitlines()
+    start = next((i for i, line in enumerate(lines)
+                  if line.startswith("diff --git ") or line.startswith("--- ")), None)
+    if start is None:
+        return "# No applicable unified diff found in code evidence."
     out: list[str] = []
-    for line in diff_text.splitlines():
-        if line.startswith("+++ ") or line.startswith("--- "):
-            out.append(line)
-        elif line.startswith("+") and not line.startswith("+++"):
+    for line in lines[start:]:
+        idx = INDEX_RE.match(line)
+        if idx:
+            out.append(f"{idx.group(1)}{idx.group(3)}..{idx.group(2)}{idx.group(4)}")
+            continue
+        hunk = HUNK_RE.match(line)
+        if hunk:
+            out.append(f"@@ -{hunk.group(2)} +{hunk.group(1)} @@{hunk.group(3)}")
+            continue
+        if line.startswith("+") and not line.startswith("+++"):
             out.append("-" + line[1:])
         elif line.startswith("-") and not line.startswith("---"):
             out.append("+" + line[1:])
         else:
             out.append(line)
-    header = [
-        "# Proposed patch (review required; NOT applied)",
-        "# Suggested reversal of the observed diff. Confirm exact target/context before applying.",
-        "",
-    ]
-    return "\n".join(header + out).strip()
+    return "\n".join(out) + "\n"
 
 
 def _dedupe(items: list[str]) -> list[str]:
