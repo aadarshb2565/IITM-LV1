@@ -151,7 +151,7 @@ function renderOverview(data) {
   app.replaceChildren(
     el('div', { class: 'page-head' },
       el('div', {}, el('h1', { text: 'Incidents' }),
-        el('p', { class: 'sub', text: 'Recent alerts and current diagnosis status.' }))
+        el('p', { class: 'sub', text: 'Detection and diagnosis, remediation recommendations, and approval status.' }))
     ),
     el('section', { class: 'kpis' },
       el('div', { class: 'kpi' }, el('div', { class: 'kpi-label', text: 'Incidents' }), el('div', { class: 'kpi-value', text: String(items.length) }), el('div', { class: 'kpi-sub', text: 'Deduplicated alerts' })),

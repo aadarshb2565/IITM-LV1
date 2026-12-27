@@ -1,4 +1,4 @@
-# Reasoning Traces (Level 1)
+# Reasoning Traces (Level 2 incident agent)
 
 Every investigation writes a machine-readable reasoning trace alongside the diagnosis report:
 
@@ -49,4 +49,4 @@ The report is marked `INCONCLUSIVE`, includes `missing_evidence`, has no causal 
 
 ## Scope boundary
 
-Each diagnosis is followed by a read-only Level 2 recommendation and an exportable approval package (`approval_package.json`, `approval_package.md`; see [`examples/approval_package_example.md`](examples/approval_package_example.md)) derived from the cited evidence. The recommendation proposes an exact diff and human validation/rollback steps only when evidence supports a specific change; otherwise it recommends further investigation. The package always stops at `Awaiting human approval`: no approval-execution endpoint exists and no change is ever applied by this system.
+Each diagnosis is followed by a read-only remediation recommendation and an exportable approval package (`approval_package.json`, `approval_package.md`; see [`examples/approval_package_example.md`](examples/approval_package_example.md)) derived from the cited evidence. The recommendation proposes an exact diff and human validation/rollback steps only when evidence supports a specific change; otherwise it recommends further investigation. The package always stops at `Awaiting human approval`: no approval-execution endpoint exists and no change is ever applied by this system.

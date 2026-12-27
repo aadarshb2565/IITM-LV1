@@ -1,5 +1,5 @@
 {
-  "declaration": "Incident Intelligence (Level 1 + Level 2) \u2014 usage declaration",
+  "declaration": "Incident Intelligence (Level 2 incident agent) \u2014 usage declaration",
   "generated_at": "2026-12-27T12:00:48.783355+00:00",
   "source": "investigator SQLite audit_log (read-only mount)",
   "audit_window": {
@@ -301,6 +301,6 @@
     "Every tool call and LLM call is audited by the investigator to SQLite; this declaration is derived solely from that audit log.",
     "With LLM_PROVIDER=mock (default), model='mock-deterministic' is a labelled offline stub; no external model or API key is used.",
     "Confidence is computed by deterministic code from check outcomes, never by an LLM.",
-    "Level 2 produces evidence-backed remediation recommendations and an exportable approval package, and stops at 'Awaiting human approval'; no changes are applied."
+    "The agent detects and diagnoses incidents, then produces evidence-backed remediation recommendations and an exportable approval package, and stops at 'Awaiting human approval'; no changes are applied."
   ]
 }

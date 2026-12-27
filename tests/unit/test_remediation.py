@@ -1,4 +1,4 @@
-"""Read-only Level 2 recommendation and approval package checks."""
+"""Read-only remediation recommendation and approval package checks."""
 
 import json
 

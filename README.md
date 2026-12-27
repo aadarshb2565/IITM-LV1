@@ -1,8 +1,8 @@
-# Incident Intelligence (Level 1 + Level 2)
+# Incident Intelligence (Level 2 incident agent)
 
-A read-only, agentic **Incident Intelligence** framework for a demo data platform. It detects incidents, investigates using a dependency/lineage graph, tests falsifiable hypotheses with real tool calls, and produces an evidence-backed diagnosis report with a deterministic confidence score, a proposed remediation recommendation (or further-investigation steps), and an exportable approval package.
+A read-only, agentic **Level 2 Incident Intelligence** agent for a demo data platform. It detects and diagnoses incidents using a dependency/lineage graph, tests falsifiable hypotheses with real tool calls, and produces an evidence-backed diagnosis report with a deterministic confidence score; it then builds a remediation recommendation (or further-investigation steps) and an exportable approval package, stopping at the human approval gate.
 
-> **Advisor only — ends at a human approval gate.** The agent never changes code, configuration, or infrastructure. It has no Docker socket, no shell/SSH, no direct credentials, and no endpoint to apply, run, merge, or deploy anything. Level 2 proposes an exact change for human review and stops at **`Awaiting human approval`**.
+> **Advisor only — ends at a human approval gate.** The agent never changes code, configuration, or infrastructure. It has no Docker socket, no shell/SSH, no direct credentials, and no endpoint to apply, run, merge, or deploy anything. The agent proposes an exact change for human review and stops at **`Awaiting human approval`**; no changes are applied.
 
 ## What makes this different
 
@@ -49,7 +49,7 @@ flowchart LR
   INV --> REP[Reports + Reasoning Traces]
 ```
 
-## How it works (Level 1 + Level 2 pipeline)
+## How it works (Level 2 pipeline)
 
 Plain Python state machine:
 
@@ -60,7 +60,7 @@ Plain Python state machine:
 5. **Test** – code runs typed read-only checks. Each returns `SUPPORTS`/`REFUTES`/`UNAVAILABLE` with query, time range, value, and evidence ID.
 6. **Refine** – bounded LLM refinement (additional checks/rejections) within configured limits.
 7. **Diagnose** – deterministic scoring + timeline + causal chain + report, or explicit `INCONCLUSIVE` with missing evidence.
-8. **Recommend (Level 2)** – when diagnosis is supported by cited evidence and an exact diff is available, propose the concrete reversal/patch with risks, impact (affected pipelines/models/downstream users and the effect of doing nothing), before/after validation, and rollback/irreversibility notes. If diagnosis is inconclusive or the exact change is not evidenced, recommend further investigation instead of a fix.
+8. **Recommend** – when diagnosis is supported by cited evidence and an exact diff is available, propose the concrete reversal/patch with risks, impact (affected pipelines/models/downstream users and the effect of doing nothing), before/after validation, and rollback/irreversibility notes. If diagnosis is inconclusive or the exact change is not evidenced, recommend further investigation instead of a fix.
 9. **Approval package → STOP** – assemble an exportable package (Markdown + JSON) with approval status `Awaiting human approval`. The workflow ends here; no approval-accepting execution path exists.
 
 ## Confidence
@@ -227,7 +227,7 @@ Safety tests (`tests/safety/`) verify gateway fail-closed allowlists, warehouse-
 - Confidence is an **uncalibrated evidence score** unless benchmark calibration is run.
 - The deterministic mock proposer is for offline demos; real hypothesis quality depends on the configured model.
 - Some checks are generic heuristics (baseline z-score, log pattern count) and may be insufficient for novel failures; `INCONCLUSIVE` is an expected outcome.
-- Level 2 recommends and packages changes only; a human must review, approve, and apply any change outside this system. Unknown impact or dependency data is labelled `unknown` rather than inferred.
+- The agent recommends and packages changes only; a human must review, approve, and apply any change outside this system. Unknown impact or dependency data is labelled `unknown` rather than inferred.
 
 ## Related work
 

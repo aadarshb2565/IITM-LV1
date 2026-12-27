@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Repeatable Level 1 + Level 2 demo: alert -> diagnosis -> recommendation -> approval package -> STOP.
+# Repeatable Level 2 incident-agent demo: alert -> detection and diagnosis -> remediation recommendation -> approval package -> STOP.
 # Never applies a change. Verifies that the target system is unchanged while the report is produced.
 set -euo pipefail
 

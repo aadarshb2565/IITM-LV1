@@ -39,4 +39,4 @@ Audit window: `2026-12-24T16:55:42.977114+00:00` → `2026-12-27T12:00:19.613386
 - Every tool call and LLM call is audited by the investigator to SQLite; this declaration is derived solely from that audit log.
 - With LLM_PROVIDER=mock (default), model='mock-deterministic' is a labelled offline stub; no external model or API key is used.
 - Confidence is computed by deterministic code from check outcomes, never by an LLM.
-- Level 2 produces evidence-backed remediation recommendations and an exportable approval package, and stops at 'Awaiting human approval'; no changes are applied.
+- The agent detects and diagnoses incidents, then produces evidence-backed remediation recommendations and an exportable approval package, and stops at 'Awaiting human approval'; no changes are applied.

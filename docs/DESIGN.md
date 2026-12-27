@@ -1,4 +1,4 @@
-# Design (Level 1 + Level 2 — Observe → Detect → Diagnose → Recommend → Approval gate)
+# Design (Level 2 incident agent — Observe → Detect → Diagnose → Recommend → Approval gate)
 
 ## 1. Scope and architecture
 
@@ -60,7 +60,7 @@ Code executes typed read-only checks through the gateway: `metric_baseline`, `lo
 
 Bounded LLM refinement (in `config/scoring.yaml`: ≤2 rounds, ≤8 LLM calls, ≤40 tool calls, ≤6 hypotheses, ≤4 checks/hypothesis) may add checks or reject hypotheses. Deterministic code ranks hypotheses; the report includes timeline, ranked hypotheses, causal chain (only when `DIAGNOSED`), rejected hypotheses, cited evidence IDs, `missing_evidence`, and `recommended_next_checks` (further read-only observations only).
 
-## 2b. Recommendation and approval gate (Level 2)
+## 2b. Remediation recommendation and approval gate
 
 `investigator/engine/remediation.py` builds a `RemediationRecommendation` and `ApprovalPackage` from the diagnosis and its cited evidence (no LLM write/execution tools, no scenario-specific rules):
 
@@ -96,4 +96,4 @@ Reports label the value **"uncalibrated evidence score"** until calibrated on be
 - Metrics are exported by a simple polling exporter; a production deployment would use native instrumentation.
 - Confidence is not calibrated without labeled benchmark runs; reports say so explicitly.
 - Generic heuristics may be insufficient for novel failures; `INCONCLUSIVE` is an expected, safe outcome.
-- Level 2 suggests changes only; a human must review, approve, apply, and validate them outside this system. Impact beyond observed topology and evidence is marked `unknown`.
+- The agent suggests changes only; a human must review, approve, apply, and validate them outside this system. Impact beyond observed topology and evidence is marked `unknown`.
