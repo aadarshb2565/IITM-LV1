@@ -48,22 +48,31 @@ where order_id is not null
 
 
 def _git_repo_commit(message: str) -> str | None:
-    """Create a realistic commit in the mounted pipeline repo (read-only for investigator)."""
+    """Commit staged changes in the mounted pipeline repo; idempotent when already clean.
+
+    Returns None only when the mounted directory is not a git repo. Any real commit
+    failure is raised so reset/inject cannot silently continue with a stale HEAD.
+    """
     if not os.path.isdir(os.path.join(PIPELINE_REPO_DIR, ".git")):
         return None
+
+    def g(*args: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            ["git", "-c", f"safe.directory={PIPELINE_REPO_DIR}", "-C", PIPELINE_REPO_DIR, *args],
+            check=True, capture_output=True, text=True, timeout=15,
+        )
+
+    g("add", "-A")
+    staged = g("status", "--porcelain")
+    if not staged.stdout.strip():
+        # Already clean (e.g. reset run twice in a row): no commit needed.
+        return g("rev-parse", "--short", "HEAD").stdout.strip()
     try:
-        def g(*args: str):
-            return subprocess.run(
-                ["git", "-c", f"safe.directory={PIPELINE_REPO_DIR}", "-C", PIPELINE_REPO_DIR, *args],
-                check=True, capture_output=True, text=True, timeout=15,
-            )
-        g("add", "-A")
         g("commit", "-q", "-m", message)
-        out = g("rev-parse", "HEAD")
-        return out.stdout.strip()[:12]
-    except Exception as e:
-        print(f"pipeline repo commit skipped: {e}")
-        return None
+    except subprocess.CalledProcessError as e:
+        detail = (e.stderr or e.stdout or "").strip()
+        raise RuntimeError(f"pipeline repo commit failed ({message}): {detail}") from e
+    return g("rev-parse", "--short", "HEAD").stdout.strip()
 
 
 def _post_change(component: str, change_type: str, summary: str, details: dict | None = None) -> None:
@@ -197,7 +206,10 @@ def inject_dbt_sql_error() -> None:
         with open(repo_stg, "w", encoding="utf-8") as f:
             f.write(BAD_STG_SQL)
         sha = _git_repo_commit("Adjust staging order projection")
-    _post_change("dbt_runner", "commit", "Adjusted staging order projection", {"file": "models/staging/stg_orders.sql", "sha": sha or "badc0de"})
+    details: dict[str, str] = {"file": "models/staging/stg_orders.sql"}
+    if sha:
+        details["sha"] = sha
+    _post_change("dbt_runner", "commit", "Adjusted staging order projection", details)
     _airflow_pause("daily_pipeline", False)
     _trigger_dag()
     print("Injected dbt SQL/transformation defect.")

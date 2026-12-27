@@ -15,6 +15,7 @@ Allowed check types:
 - metric_baseline: {query, baseline_window_minutes, anomaly_window_minutes, direction?: "up"|"down"|"either"}
 - log_pattern: {service, pattern, window_minutes}
 - change_correlation: {component?, window_minutes}
+- code_diff_correlation: {window_minutes}
 - schema_diff: {table, expected_columns?: [..]}
 - data_stats: {table, metric: "row_count"|"null_rate"|"freshness_minutes"|"distinct_count", column?: string, min_expected?: number, max_expected?: number}
 - freshness: {table, timestamp_column, max_age_minutes}
