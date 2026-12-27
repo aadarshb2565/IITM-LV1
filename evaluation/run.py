@@ -82,19 +82,21 @@ def get_report(incident_id: str) -> dict[str, Any] | None:
     return r.json()
 
 
+TERMINAL_STATUSES = {"DIAGNOSED", "INCONCLUSIVE", "FAILED"}
+
+
 def wait_for_new_report(
     since_epoch: float,
     *,
     alert: str | None = None,
-    verdict: str | None = None,
-    status: str | None = None,
     timeout_s: int = 240,
+    poll_s: float = 4.0,
 ) -> tuple[dict[str, Any] | None, float]:
-    """Wait for a settled report generated after injection (dedupe may reuse an existing incident)."""
+    """Wait for a terminal report generated after injection without filtering on expected outcome."""
     t0 = time.time()
     deadline = t0 + timeout_s
     cutoff = time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(since_epoch - 2))
-    while time.time() < deadline:
+    while True:
         matches = []
         for inc in list_incidents():
             report = get_report(inc.get("incident_id"))
@@ -102,21 +104,36 @@ def wait_for_new_report(
                 continue
             if alert and f"alert={alert}" not in str(report.get("symptom_summary") or ""):
                 continue
-            if verdict and report.get("verdict") != verdict:
-                continue
-            if status and report.get("status") != status:
+            status = report.get("status")
+            if status and status not in TERMINAL_STATUSES:
                 continue
             matches.append(report)
         if matches:
             return max(matches, key=lambda x: x.get("generated_at") or ""), round(time.time() - t0, 2)
-        time.sleep(4)
-    return None, round(time.time() - t0, 2)
+        if time.time() >= deadline:
+            return None, round(time.time() - t0, 2)
+        time.sleep(poll_s)
 
 
-def score_report(report: dict[str, Any] | None, expected: dict[str, Any], *, status_override: str | None = None) -> dict[str, Any]:
+def score_report(
+    report: dict[str, Any] | None,
+    expected: dict[str, Any],
+    *,
+    status_override: str | None = None,
+    timeout_s: int | None = None,
+) -> dict[str, Any]:
     if report is None:
-        return {"verdict_ok": False, "domain_ok": False, "component_ok": False, "correct_abstention": False,
-                "confident_but_wrong": False, "error": "no report produced"}
+        detail = f"timeout waiting for report after {timeout_s}s" if timeout_s is not None else "timeout waiting for report"
+        return {
+            "verdict_ok": False,
+            "domain_ok": False,
+            "component_ok": False,
+            "correct_abstention": False,
+            "confident_but_wrong": False,
+            "status": "timeout",
+            "outcome": "timeout",
+            "error": detail,
+        }
     status = status_override or report.get("status")
     verdict = report.get("verdict")
     domains = report.get("failure_domains") or []
@@ -139,22 +156,46 @@ def score_report(report: dict[str, Any] | None, expected: dict[str, Any], *, sta
     component_ok = (top_component == expected.get("component")) if expected.get("component") else True
     inconclusive = status == "INCONCLUSIVE"
     expected_inconclusive = bool(expected.get("inconclusive"))
+    verdict_ok = verdict == expected.get("verdict")
     confidence = float(report.get("confidence") or 0.0)
+
+    error_text: str | None = None
+    if status == "FAILED":
+        outcome = "error"
+        error_text = str(report.get("error") or report.get("summary") or "report status FAILED")
+    else:
+        mismatches: list[str] = []
+        if not verdict_ok:
+            mismatches.append(f"verdict expected={expected.get('verdict')} actual={verdict}")
+        if expected_inconclusive and not inconclusive:
+            mismatches.append(f"expected INCONCLUSIVE status, got {status}")
+        if not domain_ok:
+            mismatches.append(f"domain expected={sorted(expected_domains)} actual={sorted(d for d in domain_set if d)}")
+        if not component_ok:
+            mismatches.append(f"component expected={expected.get('component')} actual={top_component}")
+        if mismatches:
+            outcome = "wrong_prediction"
+            error_text = "; ".join(mismatches)
+        else:
+            outcome = "ok"
+
     return {
         "incident_id": report.get("incident_id"),
         "verdict_expected": expected.get("verdict"),
         "verdict_actual": verdict,
-        "verdict_ok": verdict == expected.get("verdict"),
+        "verdict_ok": verdict_ok,
         "domain_ok": domain_ok,
         "component_ok": component_ok,
         "inconclusive_expected": expected_inconclusive,
         "inconclusive_actual": inconclusive,
         "correct_abstention": bool(inconclusive and expected_inconclusive),
         "false_alarm_rate_hit": bool(expected.get("verdict") == "REAL" and verdict == "FALSE_ALARM"),
-        "confident_but_wrong": bool(not inconclusive and verdict != expected.get("verdict") and confidence >= 0.7),
+        "confident_but_wrong": bool(not inconclusive and not verdict_ok and confidence >= 0.7),
         "confidence": confidence,
         "top_component": top_component,
         "status": status,
+        "outcome": outcome,
+        "error": error_text,
     }
 
 
@@ -177,6 +218,9 @@ def aggregate(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "component_accuracy": round(sum(1 for r in rows if r.get("component_ok")) / n, 4),
         "correct_abstentions": sum(1 for r in rows if r.get("correct_abstention")),
         "confident_but_wrong": sum(1 for r in rows if r.get("confident_but_wrong")),
+        "wrong_predictions": sum(1 for r in rows if r.get("outcome") == "wrong_prediction"),
+        "errors": sum(1 for r in rows if r.get("outcome") == "error"),
+        "timeouts": sum(1 for r in rows if r.get("outcome") == "timeout"),
         "mean_latency_s": round(sum(latencies) / len(latencies), 2) if latencies else None,
         "calibration_buckets": buckets,
     }
@@ -195,28 +239,54 @@ def render_markdown(summary: dict[str, Any], meta: dict[str, Any]) -> str:
         "",
         "Confidence values are **uncalibrated evidence scores** computed by deterministic code (not by the LLM).",
         "",
-        "| Method | Verdict acc | False-alarm rate | Domain acc | Component acc | Correct abstentions | Confident-but-wrong | Mean latency (s) |",
-        "|---|---:|---:|---:|---:|---:|---:|---:|",
+        "| Method | Verdict acc | False-alarm rate | Domain acc | Component acc | Correct abstentions | Confident-but-wrong | Wrong | Errors | Timeouts | Mean latency (s) |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for method in ["A_logs_prompt", "B_retrieval_prompt", "C_full_agent"]:
         m = summary["by_method"][method]
         lat = m.get("mean_latency_s")
-        lines.append(f"| {method} | {m['verdict_accuracy']:.3f} | {m['false_alarm_rate']:.3f} | {m['domain_accuracy']:.3f} | "
-                     f"{m['component_accuracy']:.3f} | {m['correct_abstentions']} | {m['confident_but_wrong']} | {lat if lat is not None else 'n/a'} |")
-    lines += ["", "## Results by split", "", "| Split | Method | N | Verdict acc | Domain acc | Component acc | Correct abstentions | Confident-but-wrong |", "|---|---|---:|---:|---:|---:|---:|---:|"]
+        lines.append(
+            f"| {method} | {m['verdict_accuracy']:.3f} | {m['false_alarm_rate']:.3f} | {m['domain_accuracy']:.3f} | "
+            f"{m['component_accuracy']:.3f} | {m['correct_abstentions']} | {m['confident_but_wrong']} | "
+            f"{m.get('wrong_predictions', 0)} | {m.get('errors', 0)} | {m.get('timeouts', 0)} | "
+            f"{lat if lat is not None else 'n/a'} |"
+        )
+    lines += [
+        "",
+        "## Results by split",
+        "",
+        "| Split | Method | N | Verdict acc | Domain acc | Component acc | Correct abstentions | Confident-but-wrong | Wrong | Errors | Timeouts |",
+        "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+    ]
     for split in ["tuning", "held_out"]:
         for method in ["A_logs_prompt", "B_retrieval_prompt", "C_full_agent"]:
             m = summary["by_split"][split][method]
-            lines.append(f"| {split} | {method} | {m['n']} | {m['verdict_accuracy']:.3f} | {m['domain_accuracy']:.3f} | "
-                         f"{m['component_accuracy']:.3f} | {m['correct_abstentions']} | {m['confident_but_wrong']} |")
-    lines += ["", "## Per-scenario (full agent C)", "", "| Scenario | Split | Expected verdict | Actual verdict | Status | Conf | Verdict OK | Domain OK | Component OK |", "|---|---|---|---|---|---:|---|---|---|"]
+            lines.append(
+                f"| {split} | {method} | {m['n']} | {m['verdict_accuracy']:.3f} | {m['domain_accuracy']:.3f} | "
+                f"{m['component_accuracy']:.3f} | {m['correct_abstentions']} | {m['confident_but_wrong']} | "
+                f"{m.get('wrong_predictions', 0)} | {m.get('errors', 0)} | {m.get('timeouts', 0)} |"
+            )
+    lines += [
+        "",
+        "## Per-scenario (full agent C)",
+        "",
+        "| Scenario | Split | Expected verdict | Actual verdict | Status | Outcome | Conf | Verdict OK | Domain OK | Component OK | Detail |",
+        "|---|---|---|---|---|---|---:|---|---|---|---|",
+    ]
     for r in summary["per_scenario_C"]:
-        lines.append(f"| {r['scenario']} | {r['split']} | {r['expected']} | {r['actual']} | {r['status']} | {r['confidence']:.3f} | "
-                     f"{r['verdict_ok']} | {r['domain_ok']} | {r['component_ok']} |")
+        lines.append(
+            f"| {r['scenario']} | {r['split']} | {r['expected']} | {r['actual']} | {r['status']} | {r.get('outcome', '')} | "
+            f"{r['confidence']:.3f} | {r['verdict_ok']} | {r['domain_ok']} | {r['component_ok']} | {r.get('error') or ''} |"
+        )
     lines += ["", "## Failures and limitations", ""]
     if summary["failures"]:
         for f in summary["failures"]:
-            lines.append(f"- `{f['scenario']}` ({f['method']}): expected {f['expected']}, got {f['actual']} (status={f['status']}, conf={f['confidence']})")
+            detail = f.get("error") or ""
+            lines.append(
+                f"- `{f['scenario']}` ({f['method']}, `{f.get('outcome', 'error')}`): "
+                f"expected {f['expected']}, got {f['actual']} (status={f['status']}, conf={f['confidence']})"
+                + (f" — {detail}" if detail else "")
+            )
     else:
         lines.append("- No scoring failures in this run.")
     lines += [
@@ -299,30 +369,53 @@ def main() -> None:
                         sc["split"] = split
                         sc["repeat"] = rep + 1
                         rows[key].append(sc)
-                        if not sc["verdict_ok"]:
-                            failures.append({"scenario": name, "method": key, "expected": s["expected"].get("verdict"),
-                                             "actual": sc.get("verdict_actual"), "status": sc.get("status"), "confidence": sc.get("confidence")})
+                        if sc["outcome"] != "ok":
+                            failures.append({
+                                "scenario": name,
+                                "method": key,
+                                "expected": s["expected"].get("verdict"),
+                                "actual": sc.get("verdict_actual"),
+                                "status": sc.get("status"),
+                                "outcome": sc.get("outcome"),
+                                "confidence": sc.get("confidence"),
+                                "error": sc.get("error"),
+                            })
                     except Exception as e:
-                        sc = {"scenario": name, "repeat": rep + 1, "error": f"{type(e).__name__}: {e}", "verdict_ok": False}
+                        sc = {"scenario": name, "split": split, "repeat": rep + 1, "outcome": "error", "status": "error", "error": f"{type(e).__name__}: {e}", "verdict_ok": False}
                         rows[key].append(sc)
-                        failures.append({"scenario": name, "method": key, "expected": s["expected"].get("verdict"), "actual": "ERROR", "status": "error", "confidence": 0.0})
+                        failures.append({"scenario": name, "method": key, "expected": s["expected"].get("verdict"), "actual": "ERROR", "status": "error", "outcome": "error", "confidence": 0.0, "error": f"{type(e).__name__}: {e}"})
                 report, latency = wait_for_new_report(
                     since,
                     alert=s.get("expected_alert"),
-                    verdict=s["expected"].get("verdict"),
-                    status="INCONCLUSIVE" if s["expected"].get("inconclusive") else "DIAGNOSED",
                     timeout_s=report_timeout,
                 )
-                sc = score_report(report, s["expected"])
+                sc = score_report(report, s["expected"], timeout_s=report_timeout)
                 sc.update({"scenario": name, "split": split, "repeat": rep + 1, "latency_s": latency, "baseline_ok": baseline_ok})
                 rows["C_full_agent"].append(sc)
-                per_scenario_C.append({"scenario": name, "split": split, "expected": s["expected"].get("verdict"),
-                                       "actual": sc.get("verdict_actual"), "status": sc.get("status", "error"),
-                                       "confidence": float(sc.get("confidence") or 0.0), "verdict_ok": sc.get("verdict_ok"),
-                                       "domain_ok": sc.get("domain_ok"), "component_ok": sc.get("component_ok")})
-                if not sc["verdict_ok"]:
-                    failures.append({"scenario": name, "method": "C_full_agent", "expected": s["expected"].get("verdict"),
-                                     "actual": sc.get("verdict_actual"), "status": sc.get("status"), "confidence": sc.get("confidence")})
+                per_scenario_C.append({
+                    "scenario": name,
+                    "split": split,
+                    "expected": s["expected"].get("verdict"),
+                    "actual": sc.get("verdict_actual"),
+                    "status": sc.get("status", "error"),
+                    "outcome": sc.get("outcome", "error"),
+                    "confidence": float(sc.get("confidence") or 0.0),
+                    "verdict_ok": sc.get("verdict_ok"),
+                    "domain_ok": sc.get("domain_ok"),
+                    "component_ok": sc.get("component_ok"),
+                    "error": sc.get("error"),
+                })
+                if sc["outcome"] != "ok":
+                    failures.append({
+                        "scenario": name,
+                        "method": "C_full_agent",
+                        "expected": s["expected"].get("verdict"),
+                        "actual": sc.get("verdict_actual"),
+                        "status": sc.get("status"),
+                        "outcome": sc.get("outcome"),
+                        "confidence": sc.get("confidence"),
+                        "error": sc.get("error"),
+                    })
                 (out_dir / f"{name}_r{rep+1}.json").write_text(json.dumps({
                     "scenario": s, "split": split, "repeat": rep + 1, "baseline_ok": baseline_ok,
                     "agent_report": report, "scores": {k: rows[k][-1] for k in rows},
@@ -330,7 +423,10 @@ def main() -> None:
                 print(json.dumps({k: rows[k][-1] for k in rows}, indent=2))
             except Exception as e:
                 print(f"ERROR in {name}: {e}")
-                failures.append({"scenario": name, "method": "harness", "expected": s["expected"].get("verdict"), "actual": str(e), "status": "error", "confidence": 0.0})
+                err_row = {"scenario": name, "split": split, "repeat": rep + 1, "outcome": "error", "status": "error", "error": f"{type(e).__name__}: {e}", "verdict_ok": False, "domain_ok": False, "component_ok": False}
+                rows["C_full_agent"].append(err_row)
+                per_scenario_C.append({"scenario": name, "split": split, "expected": s["expected"].get("verdict"), "actual": "ERROR", "status": "error", "outcome": "error", "confidence": 0.0, "verdict_ok": False, "domain_ok": False, "component_ok": False, "error": f"{type(e).__name__}: {e}"})
+                failures.append({"scenario": name, "method": "harness", "expected": s["expected"].get("verdict"), "actual": str(e), "status": "error", "outcome": "error", "confidence": 0.0, "error": f"{type(e).__name__}: {e}"})
             finally:
                 try:
                     reset()
