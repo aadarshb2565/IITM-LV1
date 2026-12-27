@@ -75,7 +75,7 @@ Reports label confidence as **"uncalibrated evidence score"** until calibrated o
 
 ## Read-only enforcement
 
-- Investigator runs on `investigator_net`, an **internal** Docker bridge with IP masquerading disabled (`172.31.250.0/24`); only the local UI port is published. `scripts/netprobe.py` verifies at runtime that Prometheus, Postgres, source-api, and external DNS/HTTPS are unreachable while `gateway:8090` is allowed.
+- Investigator runs on `investigator_net`, an isolated Docker bridge with IP masquerading disabled (`172.31.250.0/24`); only the local UI port is published. `alertmanager` is attached only to `platform` and forwards alerts through the one-way `alert-relay` (which blocks Alertmanager API paths with 403). `scripts/netprobe.py` verifies at runtime that Prometheus, Alertmanager (TCP + HTTP write paths), `alert-relay` API paths, Postgres, source-api, and external DNS/HTTPS are unreachable while `gateway:8090` is allowed. (Caveat: `warehouse-reader:8091`, which is read-only, currently also shares `investigator_net`.)
 - No Docker socket, no shell/SSH tools, no platform or LLM credentials mounted.
 - Gateway is the sole bridge: fail-closed allowlist of read operations and optional LLM completion via `/llm/complete`; credentials live in gateway only.
 - Warehouse access goes through `warehouse-reader` using a **read-only Postgres role**, parameterized allowlisted templates, `BEGIN READ ONLY`, statement timeout, row limit, and PII/secret masking.
@@ -103,7 +103,7 @@ To use a real model, set these in `.env` (credentials are used by `gateway`, not
 - **OpenAI:** `LLM_PROVIDER=openai`, `LLM_MODEL=gpt-4o-mini`, `OPENAI_API_KEY=...`
 - **Gemini:** `LLM_PROVIDER=gemini`, `LLM_MODEL=gemini-1.5-flash`, `GEMINI_API_KEY=...`
 - **Ollama (local, no key):** `LLM_PROVIDER=ollama`, `LLM_MODEL=llama3.1:8b`, `OLLAMA_BASE_URL=http://host.docker.internal:11434`
-- **Anthropic (optional):** `LLM_PROVIDER=anthropic`, `LLM_MODEL=claude-sonnet-5-6`, `ANTHROPIC_API_KEY=...`
+- **Anthropic (optional):** `LLM_PROVIDER=anthropic`, `LLM_MODEL=claude-sonnet-4-5`, `ANTHROPIC_API_KEY=...`
 
 Optional safety knobs: `ALLOWED_LLM_PROVIDERS`, `ALLOWED_LLM_MODELS` (comma-separated).
 
@@ -132,7 +132,7 @@ List available scenarios:
 docker compose --profile tools run --rm injector python -m injector.cli list
 ```
 
-Scenarios cover pipeline failure/staleness, schema/contract drift, SQL/dbt error, source API outage, bad source data, warehouse lock/contention, storage unavailability (local GCP-like simulation), two false alarms, one red-herring case, and one ambiguous `INCONCLUSIVE` case.
+Injector scenarios cover pipeline failure/staleness, schema/contract drift, SQL/dbt error, source API outage, bad source data, `warehouse_lock` (not included in the 10 evaluated scenarios in `evaluation/scenarios.yaml`), storage unavailability (local GCP-like simulation), two false alarms, one red-herring case, and one ambiguous `INCONCLUSIVE` case.
 
 ### Resource footprint
 
@@ -219,7 +219,7 @@ make report      # usage declaration from the audit log
 
 If the Docker tool-image build is unavailable on your host, run `make test-local` (creates a venv under `/tmp/opencode`).
 
-Safety tests verify read-only allowlists, identifier validation, prompt-injection delimiting, redaction, runtime network isolation, and that investigator code contains no scenario-name hardcoding.
+Safety tests (`tests/safety/`) verify gateway fail-closed allowlists, warehouse-reader identifier validation/read-only SQL rules, Alertmanager relay blocking, and prompt-injection delimiting/non-propagation. Unit tests (`tests/unit/`) check redaction and no scenario-name hardcoding; runtime network isolation is verified by `netprobe` inside `make test-e2e`. GitHub Actions CI runs `tests/unit` and `tests/safety` only.
 
 ## Limitations
 

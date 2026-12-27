@@ -28,7 +28,7 @@ This is a read-only Incident Intelligence **advisor** for a demo data platform. 
 
 ### Network isolation
 
-`investigator_net` is an internal Docker bridge (`172.31.250.0/24`, `enable_ip_masquerade: "false"`). The investigator is attached **only** to this network; the gateway is the sole bridge to `platform`. No Docker socket, shell/SSH, platform credentials, or LLM keys are mounted in the investigator. `scripts/netprobe.py` (run by `make test-e2e`) proves at runtime that Prometheus, Postgres, source-api, and external DNS/HTTPS are blocked while `gateway:8090` is reachable.
+`investigator_net` is an internal-purpose Docker bridge (`172.31.250.0/24`, `enable_ip_masquerade: "false"`). The investigator is attached **only** to this network; `gateway` bridges platform read APIs (and, until Step 2 moves LLM calls beside the investigator, `/llm/complete`). `alertmanager` is attached only to `platform` so its unauthenticated API on port 9093 is unreachable from `investigator_net`; webhooks enter via the one-way `alert-relay` (`scripts/alert_relay.py`), which forwards only `POST /webhook/alertmanager` and rejects Alertmanager API paths with 403. No Docker socket, shell/SSH, platform credentials, or LLM keys are mounted in the investigator. `scripts/netprobe.py` (run by `make test-e2e`) probes Prometheus, Alertmanager (TCP + HTTP write paths), `alert-relay` Alertmanager API paths, Postgres, source-api, and external DNS/HTTPS as blocked while `gateway:8090` is reachable. Caveat: `warehouse-reader:8091` (read-only) currently shares `investigator_net` and is not yet isolated from direct access.
 
 ## 2. Detection, investigation, diagnosis
 
@@ -85,9 +85,9 @@ Reports label the value **"uncalibrated evidence score"** until calibrated on be
 ## 4. Safety, audit, and observability of the agent
 
 - Gateway fail-closed query validation and endpoint/template allowlists; warehouse read-only transaction, timeout, row limit, identifier validation, and masking.
-- Untrusted data (logs, commit messages, changes, ticket-like text) is redacted and delimited; safety tests assert prompt injection cannot become instructions in reports.
+- Untrusted data (logs, commit messages, changes, ticket-like text) is redacted and delimited (fences and `</untrusted_data>` breakouts are escaped); safety tests verify delimiter integrity and that injected text in change-log evidence cannot enter remediation or approval instructions, and e2e `test_06` checks this on a live report.
 - Every tool call, LLM call, knowledge retrieval, and diagnosis completion is appended to the SQLite audit log. `scripts/usage_report.py` (`make report`) derives `reports/USAGE.md` and `reports/usage_report.json` solely from this log.
-- Tests: `make test` (unit + safety), `make test-e2e` (live platform + runtime `netprobe` isolation), `make lint` (ruff + mypy), `make eval` (A/B/C benchmark with tuning/held-out splits). CI runs the containerized checks.
+- Tests: `make test` (unit + safety), `make test-e2e` (live platform + runtime `netprobe` isolation), `make lint` (ruff + mypy), `make eval` (A/B/C benchmark with tuning/held-out splits). GitHub Actions CI runs only the containerized unit and safety suites (not e2e, netprobe, lint, or eval).
 
 ## 5. Limitations
 

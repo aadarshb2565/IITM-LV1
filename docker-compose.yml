@@ -518,7 +518,7 @@ services:
       CHANGE_LOG_URL: http://change-log:8103
       SOURCE_API_URL: http://source-api:8101
       WAREHOUSE_DSN: postgresql://${POSTGRES_USER:-warehouse}:${POSTGRES_PASSWORD:-warehouse_local_dev}@postgres:5432/${POSTGRES_DB:-warehouse}
-      LLM_MODEL: ${LLM_MODEL:-claude-sonnet-5-6}
+      LLM_MODEL: ${LLM_MODEL:-claude-sonnet-4-5}
     volumes:
       - ./:/workspace
       - investigator_data:/data:ro
