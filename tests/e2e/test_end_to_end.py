@@ -184,6 +184,7 @@ def test_05_test_live_readonly_enforcement_and_network_isolation():
     inv = compose["services"]["investigator"]
     assert "/var/run/docker.sock" not in " ".join(inv.get("volumes", []))
     assert inv["networks"] == ["investigator_net"]
+    assert "investigator_net" not in compose["services"]["alertmanager"]["networks"]
     assert not any("API_KEY" in k for k in inv.get("environment", {}))
     net = compose["networks"]["investigator_net"]
     assert net["driver_opts"]["com.docker.network.bridge.enable_ip_masquerade"] == "false"

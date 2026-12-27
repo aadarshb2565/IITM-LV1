@@ -272,6 +272,22 @@ services:
       interval: 5s
       timeout: 3s
       retries: 20
+    networks: [platform]
+
+  alert-relay:
+    image: python:3.11-slim
+    command: ["python", "/alert_relay.py"]
+    environment:
+      <<: *common-env
+      ALERT_TARGET_URL: http://investigator:8088/webhook/alertmanager
+      ALERT_RELAY_PORT: "8094"
+    volumes:
+      - ./scripts/alert_relay.py:/alert_relay.py:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8094/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
     networks: [platform, investigator_net]
 
   loki:
@@ -442,6 +458,8 @@ services:
       gateway:
         condition: service_healthy
       alertmanager:
+        condition: service_healthy
+      alert-relay:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8088/health')"]

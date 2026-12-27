@@ -11,5 +11,5 @@ route:
 receivers:
   - name: investigator
     webhook_configs:
-      - url: http://investigator:8088/webhook/alertmanager
+      - url: http://alert-relay:8094/webhook/alertmanager
         send_resolved: true
