@@ -403,7 +403,11 @@ services:
       interval: 5s
       timeout: 3s
       retries: 20
-    networks: [platform, investigator_net]
+    networks:
+      platform:
+        gw_priority: 100
+      investigator_net:
+        gw_priority: 0
 
   warehouse-reader:
     build:
