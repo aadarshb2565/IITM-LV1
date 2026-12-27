@@ -23,6 +23,11 @@ class DiagnosisStatus(str, Enum):
     FAILED = "FAILED"
 
 
+class ApprovalStatus(str, Enum):
+    AWAITING_HUMAN_APPROVAL = "AWAITING_HUMAN_APPROVAL"
+    NOT_APPLICABLE = "NOT_APPLICABLE"
+
+
 class CheckResultStatus(str, Enum):
     SUPPORTS = "SUPPORTS"
     REFUTES = "REFUTES"
@@ -161,6 +166,69 @@ class CausalLink(BaseModel):
     confidence_note: str = ""
 
 
+class RemediationKind(str, Enum):
+    PROPOSED_FIX = "PROPOSED_FIX"
+    FURTHER_INVESTIGATION = "FURTHER_INVESTIGATION"
+
+
+class ProposedChange(BaseModel):
+    summary: str
+    change_type: str = "unknown"
+    target: str = "unknown"
+    diff: str | None = None
+    steps: list[str] = Field(default_factory=list)
+    evidence_ids: list[str] = Field(default_factory=list)
+
+
+class ImpactAssessment(BaseModel):
+    affected_pipelines: list[str] = Field(default_factory=list)
+    affected_models: list[str] = Field(default_factory=list)
+    downstream_users: list[str] = Field(default_factory=list)
+    impact_if_no_action: str = "Unknown."
+    unknowns: list[str] = Field(default_factory=list)
+
+
+class ValidationPlan(BaseModel):
+    before_apply: list[str] = Field(default_factory=list)
+    after_apply: list[str] = Field(default_factory=list)
+    success_criteria: list[str] = Field(default_factory=list)
+    unknowns: list[str] = Field(default_factory=list)
+
+
+class RollbackPlan(BaseModel):
+    steps: list[str] = Field(default_factory=list)
+    irreversible_risks: list[str] = Field(default_factory=list)
+    unknowns: list[str] = Field(default_factory=list)
+
+
+class RemediationRecommendation(BaseModel):
+    kind: RemediationKind
+    summary: str
+    proposed_changes: list[ProposedChange] = Field(default_factory=list)
+    risks: list[str] = Field(default_factory=list)
+    impact: ImpactAssessment = Field(default_factory=ImpactAssessment)
+    validation: ValidationPlan = Field(default_factory=ValidationPlan)
+    rollback: RollbackPlan = Field(default_factory=RollbackPlan)
+    supporting_evidence_ids: list[str] = Field(default_factory=list)
+    confidence_note: str = ""
+
+
+class ApprovalPackage(BaseModel):
+    status: ApprovalStatus = ApprovalStatus.AWAITING_HUMAN_APPROVAL
+    action_requested: str
+    recommendation_kind: RemediationKind
+    diagnosis_summary: str
+    proposed_fix_summary: str
+    risks: list[str] = Field(default_factory=list)
+    impact_summary: str
+    validation_summary: str
+    rollback_summary: str
+    evidence_ids: list[str] = Field(default_factory=list)
+    unknowns: list[str] = Field(default_factory=list)
+    generated_at: datetime = Field(default_factory=utc_now)
+    export_note: str = "This package is for human review only. No changes have been applied."
+
+
 class DiagnosisReport(BaseModel):
     schema_version: str = "1.0"
     incident_id: str
@@ -182,6 +250,8 @@ class DiagnosisReport(BaseModel):
     rejected_hypotheses: list[dict[str, Any]] = Field(default_factory=list)
     missing_evidence: list[str] = Field(default_factory=list)
     recommended_next_checks: list[str] = Field(default_factory=list)
+    remediation: RemediationRecommendation | None = None
+    approval_package: ApprovalPackage | None = None
     limits: dict[str, Any] = Field(default_factory=dict)
     run_metadata: dict[str, Any] = Field(default_factory=dict)
 

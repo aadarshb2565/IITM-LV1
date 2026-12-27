@@ -1,8 +1,8 @@
-# Incident Intelligence (Level 1)
+# Incident Intelligence (Level 1 + Level 2)
 
-A read-only, agentic **Incident Intelligence** framework for a demo data platform. It detects incidents, investigates using a dependency/lineage graph, tests falsifiable hypotheses with real tool calls, and produces an evidence-backed diagnosis report with a deterministic confidence score.
+A read-only, agentic **Incident Intelligence** framework for a demo data platform. It detects incidents, investigates using a dependency/lineage graph, tests falsifiable hypotheses with real tool calls, and produces an evidence-backed diagnosis report with a deterministic confidence score, a proposed remediation recommendation (or further-investigation steps), and an exportable approval package.
 
-> **Advisor only — Level 1 (Observe → Detect → Diagnose).** The agent never changes code, configuration, or infrastructure. It has no Docker socket, no shell/SSH, no direct credentials, and produces **no remediation recommendations, approval packages, or approval workflow**.
+> **Advisor only — ends at a human approval gate.** The agent never changes code, configuration, or infrastructure. It has no Docker socket, no shell/SSH, no direct credentials, and no endpoint to apply, run, merge, or deploy anything. Level 2 proposes an exact change for human review and stops at **`Awaiting human approval`**.
 
 ## What makes this different
 
@@ -10,7 +10,8 @@ A read-only, agentic **Incident Intelligence** framework for a demo data platfor
 2. **Deterministic confidence.** Code computes confidence from check outcomes (`SUPPORTS`/`REFUTES`/`UNAVAILABLE`) using versioned weights in `config/scoring.yaml` (v2, `softmax_temperature: 0.35`). The LLM cannot set confidence.
 3. **Can answer INCONCLUSIVE.** If confidence is below threshold, `UNKNOWN` wins, or the margin/score is too low, the report says `INCONCLUSIVE` and lists missing evidence.
 4. **False-alarm detection.** Transient soft-severity alerts with no hard failure signature are classified `FALSE_ALARM` in Detect, before hypothesis scoring.
-5. **Benchmarked against baselines.** `evaluation/` compares the full agent to simpler baselines (logs-in-prompt, retrieval+one-prompt) on tuning and held-out injected faults.
+5. **Evidence-backed remediation, stopped at approval.** When diagnosis is strong, the agent cites the evidence for an exact proposed patch, risks, impact, before/after validation, and rollback; when evidence is weak, it recommends further investigation instead of a fix. The approval package is exportable as Markdown or JSON and always ends at `Awaiting human approval`.
+6. **Benchmarked against baselines.** `evaluation/` compares the full agent to simpler baselines (logs-in-prompt, retrieval+one-prompt) on tuning and held-out injected faults.
 
 This is intentionally different from "LLM + observability query chat". The LLM proposes hypotheses and check parameters; code executes checks and scores evidence.
 
@@ -48,7 +49,7 @@ flowchart LR
   INV --> REP[Reports + Reasoning Traces]
 ```
 
-## How it works (Level 1 pipeline)
+## How it works (Level 1 + Level 2 pipeline)
 
 Plain Python state machine:
 
@@ -59,6 +60,8 @@ Plain Python state machine:
 5. **Test** – code runs typed read-only checks. Each returns `SUPPORTS`/`REFUTES`/`UNAVAILABLE` with query, time range, value, and evidence ID.
 6. **Refine** – bounded LLM refinement (additional checks/rejections) within configured limits.
 7. **Diagnose** – deterministic scoring + timeline + causal chain + report, or explicit `INCONCLUSIVE` with missing evidence.
+8. **Recommend (Level 2)** – when diagnosis is supported by cited evidence and an exact diff is available, propose the concrete reversal/patch with risks, impact (affected pipelines/models/downstream users and the effect of doing nothing), before/after validation, and rollback/irreversibility notes. If diagnosis is inconclusive or the exact change is not evidenced, recommend further investigation instead of a fix.
+9. **Approval package → STOP** – assemble an exportable package (Markdown + JSON) with approval status `Awaiting human approval`. The workflow ends here; no approval-accepting execution path exists.
 
 ## Confidence
 
@@ -77,6 +80,7 @@ Reports label confidence as **"uncalibrated evidence score"** until calibrated o
 - Gateway is the sole bridge: fail-closed allowlist of read operations and optional LLM completion via `/llm/complete`; credentials live in gateway only.
 - Warehouse access goes through `warehouse-reader` using a **read-only Postgres role**, parameterized allowlisted templates, `BEGIN READ ONLY`, statement timeout, row limit, and PII/secret masking.
 - Pipeline repo is mounted read-only (`scripts/init_pipeline_repo.sh` seeds realistic commits).
+- The approval package is read-only output: Markdown/JSON downloads and no approval-execution endpoint.
 - Investigator writes only to its own SQLite incident store and `reports/out` volume; every tool call and LLM call is audited.
 
 ## Quickstart
@@ -140,26 +144,31 @@ make demo PROFILE=lite
 
 ## Demo walkthrough and deliverables
 
-See [`docs/DEMO.md`](docs/DEMO.md).
+See [`docs/DEMO.md`](docs/DEMO.md) for the live walkthrough and [`scripts/demo_level2.sh`](scripts/demo_level2.sh) (`make demo-level2`) for a single repeatable command from alert to approval gate, including a before/after snapshot proving the target system was not changed.
 
 - [`docs/DESIGN.md`](docs/DESIGN.md) — architecture, scoring, safety boundaries and limitations (≤4 pages).
-- [`docs/REASONING_TRACE.md`](docs/REASONING_TRACE.md) + [`docs/examples/`](docs/examples/) — annotated real reasoning traces (diagnosed, false alarm, inconclusive).
+- [`docs/REASONING_TRACE.md`](docs/REASONING_TRACE.md) + [`docs/examples/`](docs/examples/) — annotated real reasoning traces (diagnosed, false alarm, inconclusive) and a sample [`approval_package_example.md`](docs/examples/approval_package_example.md).
 - [`docs/diagnosis_report.schema.json`](docs/diagnosis_report.schema.json) — versioned JSON Schema for reports.
-- `reports/eval/RESULTS.md` and `reports/eval/summary.json` — A/B/C benchmark results, generated by `make eval` (not committed; generated locally).
+- `reports/eval/RESULTS.md` and `reports/eval/summary.json` — A/B/C benchmark results with tuning/held-out splits and failures, generated by `EVAL_REPEATS=2 make eval`.
 - [`reports/USAGE.md`](reports/USAGE.md) and [`reports/usage_report.json`](reports/usage_report.json) — usage declaration generated from the audit log by `make report`.
 
 Each incident produces:
-- `reports/out/<incident_id>/report.json` (schema-validated, versioned)
+- `reports/out/<incident_id>/report.json` (schema-validated, versioned; includes `remediation` and `approval_package`)
 - `reports/out/<incident_id>/report.md`, `report.html`
+- `reports/out/<incident_id>/approval_package.md`, `approval_package.json` (exportable approval package)
 - `reports/out/<incident_id>/trace.json` (hypotheses, tool calls, LLM calls, score changes, decisions)
 
-The UI leads with a plain-language title, likely cause, affected component, confidence band (`Low`/`Medium`/`High`), suggested next check, and readable evidence labels. Scores, hypothesis IDs, evidence IDs, timeline, reasoning trace, and audit events live in the collapsed **Technical details** section.
+The UI shows **Diagnosis → Recommendation → Approval package** in plain language, with the `Awaiting human approval` status visible and export buttons for Markdown/JSON. Likely cause, affected component, confidence band (`Low`/`Medium`/`High`), proposed fix, risks, impact, validation, and rollback are shown without scores or IDs; scores, hypothesis IDs, evidence IDs, timeline, reasoning trace, and audit events live in the collapsed **Technical details** section.
 
 ### UI
 
-| Overview | Diagnosed incident |
+| Overview | Diagnosed incident (approval status) |
 |---|---|
 | ![Incidents overview dashboard](docs/screenshots/overview.png) | ![Diagnosed incident page](docs/screenshots/incident-diagnosed.png) |
+
+| Recommendation (proposed fix) | Approval package (export and gate) |
+|---|---|
+| ![Recommendation section](docs/screenshots/incident-approval-gate.png) | ![Approval package section](docs/screenshots/incident-approval-package.png) |
 
 | Inconclusive incident | Technical details (expanded) |
 |---|---|
@@ -218,12 +227,12 @@ Safety tests verify read-only allowlists, identifier validation, prompt-injectio
 - Confidence is an **uncalibrated evidence score** unless benchmark calibration is run.
 - The deterministic mock proposer is for offline demos; real hypothesis quality depends on the configured model.
 - Some checks are generic heuristics (baseline z-score, log pattern count) and may be insufficient for novel failures; `INCONCLUSIVE` is an expected outcome.
-- Level 1 only: no remediation recommendations, approval packages, or approval workflow.
+- Level 2 recommends and packages changes only; a human must review, approve, and apply any change outside this system. Unknown impact or dependency data is labelled `unknown` rather than inferred.
 
 ## Related work
 
 - HolmesGPT / observability LLM agents: query observability data with LLMs. This project differs by graph-scoped, baseline-bounded hypothesis testing, deterministic scoring, and explicit `INCONCLUSIVE` behaviour.
-- SRE incident copilots/runbook bots: often recommendation-oriented; this system is diagnosis-only and read-only by construction.
+- SRE incident copilots/runbook bots: often recommendation-oriented; this system is read-only by construction and stops at an explicit human approval gate instead of executing a fix.
 - Data observability tools (freshness/quality monitors): provide signals; this system correlates signals + changes + lineage + checks into a causal diagnosis.
 
 ## License

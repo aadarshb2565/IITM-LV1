@@ -1,8 +1,8 @@
-# Design (Level 1 — Observe → Detect → Diagnose)
+# Design (Level 1 + Level 2 — Observe → Detect → Diagnose → Recommend → Approval gate)
 
 ## 1. Scope and architecture
 
-This is a read-only Incident Intelligence **advisor** for a demo data platform. It detects incidents, investigates with a dependency/lineage graph, tests falsifiable hypotheses via real read-only tool calls, and emits an evidence-backed diagnosis or an explicit `INCONCLUSIVE`. It **never** mutates code, config, or infrastructure and produces **no remediation recommendations, approval packages, or approval workflow** (Level 1 only).
+This is a read-only Incident Intelligence **advisor** for a demo data platform. It detects incidents, investigates with a dependency/lineage graph, tests falsifiable hypotheses via real read-only tool calls, and emits an evidence-backed diagnosis or an explicit `INCONCLUSIVE`. It then builds an evidence-backed remediation recommendation (or further-investigation recommendation) and an exportable approval package that stops at `Awaiting human approval`. It **never** mutates code, config, or infrastructure, and has no path to apply, rerun, merge, or deploy an approved change.
 
 ### Components
 
@@ -18,9 +18,9 @@ This is a read-only Incident Intelligence **advisor** for a demo data platform. 
   - `change-log`: append-only change/deploy/config event store.
 - **Investigator (`services/investigator/`, advisor)**
   - FastAPI service receiving Alertmanager webhooks and serving a small read-only UI.
-  - Plain Python state machine: **Intake → Detect → Triage → Hypothesise → Test → Refine → Diagnose**.
+  - Plain Python state machine: **Intake → Detect → Triage → Hypothesise → Test → Refine → Diagnose → Recommend → Approval package → STOP**.
   - Own SQLite incident store (`/data/incidents.db`): incidents, runs, evidence, and append-only audit log.
-  - Writes versioned `report.json`, `report.md`, `report.html`, `trace.json` to `reports/out/<incident_id>/`.
+  - Writes versioned `report.json`, `report.md`, `report.html`, `trace.json`, `approval_package.json`, `approval_package.md` to `reports/out/<incident_id>/`.
 - **Read-only enforcement boundary**
   - `gateway` (`services/gateway/`): fail-closed allowlist of read operations plus `/llm/complete` for optional LLM providers (`mock`, `openai`, `gemini`, `ollama`, `anthropic`). Holds all platform/LLM credentials.
   - `warehouse-reader` (`services/warehouse_reader/`): read-only Postgres role, allowlisted parameterized templates, identifier validation, `BEGIN READ ONLY`, statement timeout, row limit, PII/secret masking.
@@ -58,7 +58,16 @@ Code executes typed read-only checks through the gateway: `metric_baseline`, `lo
 
 ### Refine and Diagnose
 
-Bounded LLM refinement (in `config/scoring.yaml`: ≤2 rounds, ≤8 LLM calls, ≤40 tool calls, ≤6 hypotheses, ≤4 checks/hypothesis) may add checks or reject hypotheses. Deterministic code ranks hypotheses; the report includes timeline, ranked hypotheses, causal chain (only when `DIAGNOSED`), rejected hypotheses, cited evidence IDs, `missing_evidence`, and `recommended_next_checks` (further read-only observations only). `recommended_next_checks` is an observation list, **not** remediation.
+Bounded LLM refinement (in `config/scoring.yaml`: ≤2 rounds, ≤8 LLM calls, ≤40 tool calls, ≤6 hypotheses, ≤4 checks/hypothesis) may add checks or reject hypotheses. Deterministic code ranks hypotheses; the report includes timeline, ranked hypotheses, causal chain (only when `DIAGNOSED`), rejected hypotheses, cited evidence IDs, `missing_evidence`, and `recommended_next_checks` (further read-only observations only).
+
+## 2b. Recommendation and approval gate (Level 2)
+
+`investigator/engine/remediation.py` builds a `RemediationRecommendation` and `ApprovalPackage` from the diagnosis and its cited evidence (no LLM write/execution tools, no scenario-specific rules):
+
+- **Fix branch** — only when `status == DIAGNOSED`, the top hypothesis is not `H_UNKNOWN`, confidence is sufficient, evidence is cited, and an exact diff excerpt is available. Proposes the reversal patch as a diff plus numbered human steps, lists risks, cites supporting evidence, derives impact from topology (affected pipelines/models/downstream users, effect of doing nothing), gives before/after validation and success criteria, and records rollback steps plus irreversible/unknown considerations.
+- **Further-investigation branch** — when diagnosis is inconclusive, evidence is weak, or no exact patch is evidenced. Returns `FURTHER_INVESTIGATION` with read-only next steps and no proposed diff; it never guesses a fix.
+- **Unknowns** — dependency, consumer, and post-fix outcome information that is not observed is explicitly marked `unknown` rather than invented.
+- **Approval package** — always `AWAITING_HUMAN_APPROVAL`, exportable via `/incidents/{id}/approval-package` (JSON) and `/incidents/{id}/approval-package.md` (Markdown), and displayed in the UI with status `Awaiting human approval`. There is no endpoint that accepts approval or executes changes; the workflow stops here.
 
 ## 3. Confidence scoring (deterministic)
 
@@ -87,4 +96,4 @@ Reports label the value **"uncalibrated evidence score"** until calibrated on be
 - Metrics are exported by a simple polling exporter; a production deployment would use native instrumentation.
 - Confidence is not calibrated without labeled benchmark runs; reports say so explicitly.
 - Generic heuristics may be insufficient for novel failures; `INCONCLUSIVE` is an expected, safe outcome.
-- Level 1 only: no remediation plan, approval package, or approval workflow (Level 2).
+- Level 2 suggests changes only; a human must review, approve, apply, and validate them outside this system. Impact beyond observed topology and evidence is marked `unknown`.

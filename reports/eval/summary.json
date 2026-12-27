@@ -1,0 +1,559 @@
+{
+  "total_runs": 20,
+  "by_method": {
+    "A_logs_prompt": {
+      "n": 20,
+      "verdict_accuracy": 0.8,
+      "false_alarm_rate": 0.0,
+      "domain_accuracy": 0.6,
+      "component_accuracy": 0.4,
+      "correct_abstentions": 0,
+      "confident_but_wrong": 0,
+      "mean_latency_s": 0.09,
+      "calibration_buckets": {
+        "0.6-0.8": {
+          "count": 20,
+          "correct": 16
+        }
+      }
+    },
+    "B_retrieval_prompt": {
+      "n": 20,
+      "verdict_accuracy": 0.8,
+      "false_alarm_rate": 0.0,
+      "domain_accuracy": 0.6,
+      "component_accuracy": 0.4,
+      "correct_abstentions": 0,
+      "confident_but_wrong": 0,
+      "mean_latency_s": 0.1,
+      "calibration_buckets": {
+        "0.6-0.8": {
+          "count": 20,
+          "correct": 16
+        }
+      }
+    },
+    "C_full_agent": {
+      "n": 20,
+      "verdict_accuracy": 0.6,
+      "false_alarm_rate": 0.0,
+      "domain_accuracy": 0.4,
+      "component_accuracy": 0.4,
+      "correct_abstentions": 2,
+      "confident_but_wrong": 0,
+      "mean_latency_s": 150.59,
+      "calibration_buckets": {
+        "0.4-0.6": {
+          "count": 6,
+          "correct": 6
+        },
+        "0.0-0.4": {
+          "count": 10,
+          "correct": 2
+        },
+        "0.6-0.8": {
+          "count": 4,
+          "correct": 4
+        }
+      }
+    }
+  },
+  "by_split": {
+    "tuning": {
+      "A_logs_prompt": {
+        "n": 12,
+        "verdict_accuracy": 0.8333,
+        "false_alarm_rate": 0.0,
+        "domain_accuracy": 0.5,
+        "component_accuracy": 0.3333,
+        "correct_abstentions": 0,
+        "confident_but_wrong": 0,
+        "mean_latency_s": 0.09,
+        "calibration_buckets": {
+          "0.6-0.8": {
+            "count": 12,
+            "correct": 10
+          }
+        }
+      },
+      "B_retrieval_prompt": {
+        "n": 12,
+        "verdict_accuracy": 0.8333,
+        "false_alarm_rate": 0.0,
+        "domain_accuracy": 0.5,
+        "component_accuracy": 0.3333,
+        "correct_abstentions": 0,
+        "confident_but_wrong": 0,
+        "mean_latency_s": 0.1,
+        "calibration_buckets": {
+          "0.6-0.8": {
+            "count": 12,
+            "correct": 10
+          }
+        }
+      },
+      "C_full_agent": {
+        "n": 12,
+        "verdict_accuracy": 0.5833,
+        "false_alarm_rate": 0.0,
+        "domain_accuracy": 0.25,
+        "component_accuracy": 0.25,
+        "correct_abstentions": 0,
+        "confident_but_wrong": 0,
+        "mean_latency_s": 147.19,
+        "calibration_buckets": {
+          "0.4-0.6": {
+            "count": 5,
+            "correct": 5
+          },
+          "0.0-0.4": {
+            "count": 5,
+            "correct": 0
+          },
+          "0.6-0.8": {
+            "count": 2,
+            "correct": 2
+          }
+        }
+      }
+    },
+    "held_out": {
+      "A_logs_prompt": {
+        "n": 8,
+        "verdict_accuracy": 0.75,
+        "false_alarm_rate": 0.0,
+        "domain_accuracy": 0.75,
+        "component_accuracy": 0.5,
+        "correct_abstentions": 0,
+        "confident_but_wrong": 0,
+        "mean_latency_s": 0.08,
+        "calibration_buckets": {
+          "0.6-0.8": {
+            "count": 8,
+            "correct": 6
+          }
+        }
+      },
+      "B_retrieval_prompt": {
+        "n": 8,
+        "verdict_accuracy": 0.75,
+        "false_alarm_rate": 0.0,
+        "domain_accuracy": 0.75,
+        "component_accuracy": 0.5,
+        "correct_abstentions": 0,
+        "confident_but_wrong": 0,
+        "mean_latency_s": 0.1,
+        "calibration_buckets": {
+          "0.6-0.8": {
+            "count": 8,
+            "correct": 6
+          }
+        }
+      },
+      "C_full_agent": {
+        "n": 8,
+        "verdict_accuracy": 0.625,
+        "false_alarm_rate": 0.0,
+        "domain_accuracy": 0.625,
+        "component_accuracy": 0.625,
+        "correct_abstentions": 2,
+        "confident_but_wrong": 0,
+        "mean_latency_s": 155.68,
+        "calibration_buckets": {
+          "0.0-0.4": {
+            "count": 5,
+            "correct": 2
+          },
+          "0.6-0.8": {
+            "count": 2,
+            "correct": 2
+          },
+          "0.4-0.6": {
+            "count": 1,
+            "correct": 1
+          }
+        }
+      }
+    }
+  },
+  "per_scenario_C": [
+    {
+      "scenario": "dbt_sql_error",
+      "split": "tuning",
+      "expected": "REAL",
+      "actual": "REAL",
+      "status": "DIAGNOSED",
+      "confidence": 0.594299,
+      "verdict_ok": true,
+      "domain_ok": true,
+      "component_ok": true
+    },
+    {
+      "scenario": "dbt_sql_error",
+      "split": "tuning",
+      "expected": "REAL",
+      "actual": null,
+      "status": "error",
+      "confidence": 0.0,
+      "verdict_ok": false,
+      "domain_ok": false,
+      "component_ok": false
+    },
+    {
+      "scenario": "source_outage",
+      "split": "tuning",
+      "expected": "REAL",
+      "actual": null,
+      "status": "error",
+      "confidence": 0.0,
+      "verdict_ok": false,
+      "domain_ok": false,
+      "component_ok": false
+    },
+    {
+      "scenario": "source_outage",
+      "split": "tuning",
+      "expected": "REAL",
+      "actual": null,
+      "status": "error",
+      "confidence": 0.0,
+      "verdict_ok": false,
+      "domain_ok": false,
+      "component_ok": false
+    },
+    {
+      "scenario": "schema_drift",
+      "split": "tuning",
+      "expected": "REAL",
+      "actual": "REAL",
+      "status": "DIAGNOSED",
+      "confidence": 0.596827,
+      "verdict_ok": true,
+      "domain_ok": false,
+      "component_ok": false
+    },
+    {
+      "scenario": "schema_drift",
+      "split": "tuning",
+      "expected": "REAL",
+      "actual": "REAL",
+      "status": "DIAGNOSED",
+      "confidence": 0.596827,
+      "verdict_ok": true,
+      "domain_ok": false,
+      "component_ok": false
+    },
+    {
+      "scenario": "bad_data",
+      "split": "tuning",
+      "expected": "REAL",
+      "actual": "REAL",
+      "status": "DIAGNOSED",
+      "confidence": 0.547341,
+      "verdict_ok": true,
+      "domain_ok": false,
+      "component_ok": false
+    },
+    {
+      "scenario": "bad_data",
+      "split": "tuning",
+      "expected": "REAL",
+      "actual": "REAL",
+      "status": "DIAGNOSED",
+      "confidence": 0.547341,
+      "verdict_ok": true,
+      "domain_ok": false,
+      "component_ok": false
+    },
+    {
+      "scenario": "freshness_staleness",
+      "split": "tuning",
+      "expected": "REAL",
+      "actual": null,
+      "status": "error",
+      "confidence": 0.0,
+      "verdict_ok": false,
+      "domain_ok": false,
+      "component_ok": false
+    },
+    {
+      "scenario": "freshness_staleness",
+      "split": "tuning",
+      "expected": "REAL",
+      "actual": null,
+      "status": "error",
+      "confidence": 0.0,
+      "verdict_ok": false,
+      "domain_ok": false,
+      "component_ok": false
+    },
+    {
+      "scenario": "false_alarm_metric_blip",
+      "split": "tuning",
+      "expected": "FALSE_ALARM",
+      "actual": "FALSE_ALARM",
+      "status": "DIAGNOSED",
+      "confidence": 0.6,
+      "verdict_ok": true,
+      "domain_ok": true,
+      "component_ok": true
+    },
+    {
+      "scenario": "false_alarm_metric_blip",
+      "split": "tuning",
+      "expected": "FALSE_ALARM",
+      "actual": "FALSE_ALARM",
+      "status": "DIAGNOSED",
+      "confidence": 0.6,
+      "verdict_ok": true,
+      "domain_ok": true,
+      "component_ok": true
+    },
+    {
+      "scenario": "storage_unavailable",
+      "split": "held_out",
+      "expected": "REAL",
+      "actual": null,
+      "status": "error",
+      "confidence": 0.0,
+      "verdict_ok": false,
+      "domain_ok": false,
+      "component_ok": false
+    },
+    {
+      "scenario": "storage_unavailable",
+      "split": "held_out",
+      "expected": "REAL",
+      "actual": null,
+      "status": "error",
+      "confidence": 0.0,
+      "verdict_ok": false,
+      "domain_ok": false,
+      "component_ok": false
+    },
+    {
+      "scenario": "false_alarm_config_touch",
+      "split": "held_out",
+      "expected": "FALSE_ALARM",
+      "actual": "FALSE_ALARM",
+      "status": "DIAGNOSED",
+      "confidence": 0.6,
+      "verdict_ok": true,
+      "domain_ok": true,
+      "component_ok": true
+    },
+    {
+      "scenario": "false_alarm_config_touch",
+      "split": "held_out",
+      "expected": "FALSE_ALARM",
+      "actual": "FALSE_ALARM",
+      "status": "DIAGNOSED",
+      "confidence": 0.6,
+      "verdict_ok": true,
+      "domain_ok": true,
+      "component_ok": true
+    },
+    {
+      "scenario": "red_herring_then_dbt_error",
+      "split": "held_out",
+      "expected": "REAL",
+      "actual": "REAL",
+      "status": "DIAGNOSED",
+      "confidence": 0.594299,
+      "verdict_ok": true,
+      "domain_ok": true,
+      "component_ok": true
+    },
+    {
+      "scenario": "red_herring_then_dbt_error",
+      "split": "held_out",
+      "expected": "REAL",
+      "actual": null,
+      "status": "error",
+      "confidence": 0.0,
+      "verdict_ok": false,
+      "domain_ok": false,
+      "component_ok": false
+    },
+    {
+      "scenario": "ambiguous_inconclusive",
+      "split": "held_out",
+      "expected": "REAL",
+      "actual": "REAL",
+      "status": "INCONCLUSIVE",
+      "confidence": 0.247587,
+      "verdict_ok": true,
+      "domain_ok": true,
+      "component_ok": true
+    },
+    {
+      "scenario": "ambiguous_inconclusive",
+      "split": "held_out",
+      "expected": "REAL",
+      "actual": "REAL",
+      "status": "INCONCLUSIVE",
+      "confidence": 0.247587,
+      "verdict_ok": true,
+      "domain_ok": true,
+      "component_ok": true
+    }
+  ],
+  "failures": [
+    {
+      "scenario": "dbt_sql_error",
+      "method": "C_full_agent",
+      "expected": "REAL",
+      "actual": null,
+      "status": null,
+      "confidence": null
+    },
+    {
+      "scenario": "source_outage",
+      "method": "C_full_agent",
+      "expected": "REAL",
+      "actual": null,
+      "status": null,
+      "confidence": null
+    },
+    {
+      "scenario": "source_outage",
+      "method": "C_full_agent",
+      "expected": "REAL",
+      "actual": null,
+      "status": null,
+      "confidence": null
+    },
+    {
+      "scenario": "freshness_staleness",
+      "method": "C_full_agent",
+      "expected": "REAL",
+      "actual": null,
+      "status": null,
+      "confidence": null
+    },
+    {
+      "scenario": "freshness_staleness",
+      "method": "C_full_agent",
+      "expected": "REAL",
+      "actual": null,
+      "status": null,
+      "confidence": null
+    },
+    {
+      "scenario": "false_alarm_metric_blip",
+      "method": "A_logs_prompt",
+      "expected": "FALSE_ALARM",
+      "actual": "REAL",
+      "status": null,
+      "confidence": 0.6
+    },
+    {
+      "scenario": "false_alarm_metric_blip",
+      "method": "B_retrieval_prompt",
+      "expected": "FALSE_ALARM",
+      "actual": "REAL",
+      "status": null,
+      "confidence": 0.6
+    },
+    {
+      "scenario": "false_alarm_metric_blip",
+      "method": "A_logs_prompt",
+      "expected": "FALSE_ALARM",
+      "actual": "REAL",
+      "status": null,
+      "confidence": 0.6
+    },
+    {
+      "scenario": "false_alarm_metric_blip",
+      "method": "B_retrieval_prompt",
+      "expected": "FALSE_ALARM",
+      "actual": "REAL",
+      "status": null,
+      "confidence": 0.6
+    },
+    {
+      "scenario": "storage_unavailable",
+      "method": "C_full_agent",
+      "expected": "REAL",
+      "actual": null,
+      "status": null,
+      "confidence": null
+    },
+    {
+      "scenario": "storage_unavailable",
+      "method": "C_full_agent",
+      "expected": "REAL",
+      "actual": null,
+      "status": null,
+      "confidence": null
+    },
+    {
+      "scenario": "false_alarm_config_touch",
+      "method": "A_logs_prompt",
+      "expected": "FALSE_ALARM",
+      "actual": "REAL",
+      "status": null,
+      "confidence": 0.6
+    },
+    {
+      "scenario": "false_alarm_config_touch",
+      "method": "B_retrieval_prompt",
+      "expected": "FALSE_ALARM",
+      "actual": "REAL",
+      "status": null,
+      "confidence": 0.6
+    },
+    {
+      "scenario": "false_alarm_config_touch",
+      "method": "A_logs_prompt",
+      "expected": "FALSE_ALARM",
+      "actual": "REAL",
+      "status": null,
+      "confidence": 0.6
+    },
+    {
+      "scenario": "false_alarm_config_touch",
+      "method": "B_retrieval_prompt",
+      "expected": "FALSE_ALARM",
+      "actual": "REAL",
+      "status": null,
+      "confidence": 0.6
+    },
+    {
+      "scenario": "red_herring_then_dbt_error",
+      "method": "C_full_agent",
+      "expected": "REAL",
+      "actual": null,
+      "status": null,
+      "confidence": null
+    }
+  ],
+  "meta": {
+    "generated_at": "2026-12-25T09:40:30.505185+00:00",
+    "provider": "mock",
+    "model": "mock-deterministic",
+    "temperature": 0.0,
+    "seed": "API has no seed parameter / not set",
+    "prompt_versions": {
+      "propose_hypotheses": "v1",
+      "refine_hypotheses": "v1",
+      "summarize_report": "v1"
+    },
+    "scoring_version": 2,
+    "repeats": 2,
+    "tuning_scenarios": [
+      "dbt_sql_error",
+      "source_outage",
+      "schema_drift",
+      "bad_data",
+      "freshness_staleness",
+      "false_alarm_metric_blip"
+    ],
+    "held_out_scenarios": [
+      "storage_unavailable",
+      "false_alarm_config_touch",
+      "red_herring_then_dbt_error",
+      "ambiguous_inconclusive"
+    ]
+  }
+}

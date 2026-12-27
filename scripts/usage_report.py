@@ -60,7 +60,7 @@ def main() -> None:
     output_tokens = sum(int(m.get("output_tokens") or 0) for m in llm_calls)
     ts_values = [str(r["ts"]) for r in audit_rows if r["ts"]]
     report = {
-        "declaration": "Level 1 Incident Intelligence — usage declaration",
+        "declaration": "Incident Intelligence (Level 1 + Level 2) — usage declaration",
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "source": "investigator SQLite audit_log (read-only mount)",
         "audit_window": {"first_event": min(ts_values) if ts_values else None, "last_event": max(ts_values) if ts_values else None},
@@ -84,7 +84,7 @@ def main() -> None:
             "Every tool call and LLM call is audited by the investigator to SQLite; this declaration is derived solely from that audit log.",
             "With LLM_PROVIDER=mock (default), model='mock-deterministic' is a labelled offline stub; no external model or API key is used.",
             "Confidence is computed by deterministic code from check outcomes, never by an LLM.",
-            "This system is Level 1 only: no remediation recommendations or approval workflow.",
+            "Level 2 produces evidence-backed remediation recommendations and an exportable approval package, and stops at 'Awaiting human approval'; no changes are applied.",
         ],
     }
 

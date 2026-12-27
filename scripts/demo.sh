@@ -81,7 +81,8 @@ echo "Airflow:       http://localhost:${AIRFLOW_PORT}/ (admin/admin)"
 echo
 cat <<EOF
 Next steps:
-  - Open the diagnosis report UI: http://localhost:${INVESTIGATOR_UI_PORT}/
+  - Open the diagnosis → recommendation → approval package UI: http://localhost:${INVESTIGATOR_UI_PORT}/
+  - Run the repeatable alert-to-approval-gate demo: make demo-level2
   - Inject another fault: make inject SCENARIO=<name>
   - Restore baseline:     make reset
 

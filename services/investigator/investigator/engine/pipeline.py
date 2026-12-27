@@ -11,6 +11,7 @@ from investigator.checks.base import CheckContext
 from investigator.checks.registry import CheckRegistry
 from investigator.config import Settings, load_yaml
 from investigator.connectors.gateway_client import GatewayClient
+from investigator.engine.remediation import build_remediation
 from investigator.engine.scoring import score_hypotheses
 from investigator.engine.topology import TopologyGraph
 from investigator.knowledge.bm25 import retrieve_for_snapshot
@@ -792,6 +793,9 @@ class InvestigatorEngine:
                 "completed_at": (run.completed_at.isoformat() if run.completed_at else None),
             },
         )
+        remediation, approval = build_remediation(report, self.topology)
+        report.remediation = remediation
+        report.approval_package = approval
         return report
 
     async def _finalize(self, inc: Incident, run: IncidentRun, report: DiagnosisReport, failed: bool = False) -> None:
@@ -818,6 +822,9 @@ class InvestigatorEngine:
         }, default=str, indent=2), encoding="utf-8")
         (base / "report.md").write_text(_render_markdown(report), encoding="utf-8")
         (base / "report.html").write_text(_render_html(report), encoding="utf-8")
+        if report.remediation and report.approval_package:
+            (base / "approval_package.json").write_text(report.approval_package.model_dump_json(indent=2), encoding="utf-8")
+            (base / "approval_package.md").write_text(_render_approval_markdown(report), encoding="utf-8")
 
 
 def _fingerprint(alert: dict[str, Any]) -> str:
@@ -861,7 +868,7 @@ def _recommended_next_checks(missing: list[str]) -> list[str]:
 
 def _render_markdown(report: DiagnosisReport) -> str:
     lines = []
-    lines.append(f"# Incident Diagnosis: {report.title}")
+    lines.append(f"# Incident diagnosis: {report.title}")
     lines.append("")
     lines.append(f"- Incident ID: `{report.incident_id}`")
     lines.append(f"- Status: **{report.status.value}**")
@@ -870,12 +877,98 @@ def _render_markdown(report: DiagnosisReport) -> str:
     lines.append(f"- Domains: {', '.join(d.value for d in report.failure_domains)}")
     lines.append(f"- Confidence: **{report.confidence:.2f}** ({report.confidence_label})")
     lines.append(f"- Top hypothesis: `{report.top_hypothesis_id}`")
+    if report.approval_package:
+        lines.append(f"- Approval status: **{report.approval_package.status.value}**")
     lines.append("")
     lines.append("## Symptom")
     lines.append(report.symptom_summary or "(none)")
     lines.append("")
+    lines.append("## Diagnosis")
+    top = next((h for h in report.hypotheses if h.hypothesis_id == report.top_hypothesis_id), None)
+    if top:
+        lines.append(f"- Likely cause: {top.mechanism}")
+        lines.append(f"- Affected component: `{top.component}`")
+        lines.append(f"- Domain: `{top.failure_domain.value}`")
+        lines.append(f"- Score: {top.score:.3f}, confidence: {top.confidence:.3f}")
+        lines.append(f"- Causal chain: {' -> '.join(top.causal_chain) if top.causal_chain else '(none)'}")
+    else:
+        lines.append("- No top hypothesis.")
+    lines.append("")
     lines.append("## Confidence explanation")
     lines.append(report.confidence_explanation)
+    lines.append("")
+    lines.append("## Recommendation")
+    rec = report.remediation
+    if rec:
+        lines.append(f"- Kind: **{rec.kind.value}**")
+        lines.append(f"- Summary: {rec.summary}")
+        for i, ch in enumerate(rec.proposed_changes, start=1):
+            lines.append(f"- Proposed change {i}: {ch.summary}")
+            lines.append(f"  - Target: `{ch.target}`")
+            lines.append(f"  - Type: {ch.change_type}")
+            if ch.steps:
+                lines.append("  - Steps:")
+                for s in ch.steps:
+                    lines.append(f"    - {s}")
+            if ch.diff:
+                lines.append("  - Diff:")
+                lines.append("```diff")
+                lines.append(ch.diff)
+                lines.append("```")
+            if ch.evidence_ids:
+                lines.append(f"  - Evidence: {', '.join(ch.evidence_ids)}")
+        lines.append("")
+        lines.append("### Risks")
+        for r in rec.risks or ["Unknown."]:
+            lines.append(f"- {r}")
+        lines.append("")
+        lines.append("### Impact")
+        lines.append(f"- Affected pipelines: {', '.join(rec.impact.affected_pipelines) or 'Unknown'}")
+        lines.append(f"- Affected models: {', '.join(rec.impact.affected_models) or 'Unknown'}")
+        lines.append(f"- Downstream users: {', '.join(rec.impact.downstream_users) or 'Unknown'}")
+        lines.append(f"- If no action is taken: {rec.impact.impact_if_no_action}")
+        for u in rec.impact.unknowns:
+            lines.append(f"- Unknown: {u}")
+        lines.append("")
+        lines.append("### Validation")
+        lines.append("- Before apply:")
+        for v in rec.validation.before_apply or ["Unknown."]:
+            lines.append(f"  - {v}")
+        lines.append("- After apply:")
+        for v in rec.validation.after_apply or ["Unknown."]:
+            lines.append(f"  - {v}")
+        lines.append("- Success criteria:")
+        for v in rec.validation.success_criteria or ["Unknown."]:
+            lines.append(f"  - {v}")
+        for u in rec.validation.unknowns:
+            lines.append(f"- Unknown: {u}")
+        lines.append("")
+        lines.append("### Rollback")
+        for v in rec.rollback.steps or ["Unknown."]:
+            lines.append(f"- {v}")
+        for r in rec.rollback.irreversible_risks:
+            lines.append(f"- Irreversible risk: {r}")
+        for u in rec.rollback.unknowns:
+            lines.append(f"- Unknown: {u}")
+    else:
+        lines.append("- No recommendation available.")
+    lines.append("")
+    lines.append("## Approval package")
+    ap = report.approval_package
+    if ap:
+        lines.append(f"- Status: **{ap.status.value}**")
+        lines.append(f"- Action requested: {ap.action_requested}")
+        lines.append(f"- Diagnosis summary: {ap.diagnosis_summary}")
+        lines.append(f"- Proposed fix summary: {ap.proposed_fix_summary}")
+        lines.append(f"- Impact summary: {ap.impact_summary}")
+        lines.append(f"- Validation summary: {ap.validation_summary}")
+        lines.append(f"- Rollback summary: {ap.rollback_summary}")
+        lines.append(f"- Evidence IDs: {', '.join(ap.evidence_ids) or 'None'}")
+        for u in ap.unknowns:
+            lines.append(f"- Unknown: {u}")
+        lines.append(f"- Note: {ap.export_note}")
+    else:
+        lines.append("- No approval package available.")
     lines.append("")
     lines.append("## Timeline")
     for t in report.timeline:
@@ -883,17 +976,6 @@ def _render_markdown(report: DiagnosisReport) -> str:
         lines.append(f"- `{ts}` [{t.source}] {t.event} (evidence: {', '.join(t.evidence_ids) or 'n/a'})")
     if not report.timeline:
         lines.append("- No timeline events available.")
-    lines.append("")
-    lines.append("## Top hypothesis")
-    top = next((h for h in report.hypotheses if h.hypothesis_id == report.top_hypothesis_id), None)
-    if top:
-        lines.append(f"- Component: `{top.component}`")
-        lines.append(f"- Domain: `{top.failure_domain.value}`")
-        lines.append(f"- Mechanism: {top.mechanism}")
-        lines.append(f"- Score: {top.score:.3f}, confidence: {top.confidence:.3f}")
-        lines.append(f"- Causal chain: {' -> '.join(top.causal_chain) if top.causal_chain else '(none)'}")
-    else:
-        lines.append("- No top hypothesis.")
     lines.append("")
     lines.append("## Causal chain")
     for link in report.causal_chain:
@@ -926,6 +1008,59 @@ def _render_markdown(report: DiagnosisReport) -> str:
     lines.append("```json")
     lines.append(json.dumps(report.run_metadata, indent=2, default=str))
     lines.append("```")
+    return "\n".join(lines) + "\n"
+
+
+def _render_approval_markdown(report: DiagnosisReport) -> str:
+    ap = report.approval_package
+    rec = report.remediation
+    lines = ["# Approval package", ""]
+    lines.append(f"- Incident: `{report.incident_id}`")
+    lines.append(f"- Approval status: **{ap.status.value}**")
+    lines.append(f"- Action requested: {ap.action_requested}")
+    lines.append(f"- Recommendation: {rec.kind.value} — {rec.summary}")
+    lines.append("")
+    lines.append("## Diagnosis")
+    lines.append(ap.diagnosis_summary)
+    lines.append("")
+    lines.append("## Proposed fix")
+    lines.append(ap.proposed_fix_summary)
+    for ch in rec.proposed_changes:
+        if ch.diff:
+            lines.append("")
+            lines.append("```diff")
+            lines.append(ch.diff)
+            lines.append("```")
+        if ch.steps:
+            lines.append("")
+            lines.append("Steps:")
+            for step in ch.steps:
+                lines.append(f"- {step}")
+    lines.append("")
+    lines.append("## Evidence")
+    for eid in ap.evidence_ids:
+        lines.append(f"- `{eid}`")
+    if not ap.evidence_ids:
+        lines.append("- None cited")
+    lines.append("")
+    lines.append("## Risks")
+    for risk in ap.risks or ["Unknown."]:
+        lines.append(f"- {risk}")
+    lines.append("")
+    lines.append("## Impact")
+    lines.append(ap.impact_summary)
+    lines.append("")
+    lines.append("## Validation")
+    lines.append(ap.validation_summary)
+    lines.append("")
+    lines.append("## Rollback")
+    lines.append(ap.rollback_summary)
+    lines.append("")
+    lines.append("## Unknowns")
+    for u in ap.unknowns or ["None listed."]:
+        lines.append(f"- {u}")
+    lines.append("")
+    lines.append(f"> {ap.export_note}")
     return "\n".join(lines) + "\n"
 
 

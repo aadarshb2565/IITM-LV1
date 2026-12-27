@@ -146,9 +146,7 @@ function renderOverview(data) {
   const items = data.items || [];
   const reports = items.map((i) => i.report).filter(Boolean);
   const counts = (key, val) => reports.filter((r) => r[key] === val).length;
-  const avg = reports.length
-    ? (reports.reduce((s, r) => s + Number(r.confidence || 0), 0) / reports.length).toFixed(3)
-    : '—';
+  const awaiting = reports.filter((r) => (r.approval_package || {}).status === 'AWAITING_HUMAN_APPROVAL').length;
 
   app.replaceChildren(
     el('div', { class: 'page-head' },
@@ -160,7 +158,7 @@ function renderOverview(data) {
       el('div', { class: 'kpi' }, el('div', { class: 'kpi-label', text: 'Diagnosed' }), el('div', { class: 'kpi-value', text: String(counts('status', 'DIAGNOSED')) }), el('div', { class: 'kpi-sub', text: 'Real fault or false alarm' })),
       el('div', { class: 'kpi' }, el('div', { class: 'kpi-label', text: 'False alarms' }), el('div', { class: 'kpi-value', text: String(counts('verdict', 'FALSE_ALARM')) }), el('div', { class: 'kpi-sub', text: 'Transient alerts' })),
       el('div', { class: 'kpi' }, el('div', { class: 'kpi-label', text: 'Inconclusive' }), el('div', { class: 'kpi-value', text: String(counts('status', 'INCONCLUSIVE')) }), el('div', { class: 'kpi-sub', text: 'No conclusion' })),
-      el('div', { class: 'kpi' }, el('div', { class: 'kpi-label', text: 'Mean confidence' }), el('div', { class: 'kpi-value', text: avg }), el('div', { class: 'kpi-sub', text: 'Uncalibrated evidence score' }))
+      el('div', { class: 'kpi' }, el('div', { class: 'kpi-label', text: 'Awaiting approval' }), el('div', { class: 'kpi-value', text: String(awaiting) }), el('div', { class: 'kpi-sub', text: 'Human review required' }))
     )
   );
 
@@ -183,10 +181,12 @@ function renderOverview(data) {
     const title = titleFromAlert(rep.title || inc.title || inc.incident_id);
     const status = rep.status || inc.state || 'PENDING';
     return el('tr', { class: 'clickable', onclick: () => navigate(`/ui/incidents/${encodeURIComponent(inc.incident_id)}`) },
-      el('td', {}, pill(status)),
+      el('td', {}, rep.approval_package
+        ? el('span', { class: 'pill pending', text: 'Awaiting human approval' })
+        : pill(status)),
       el('td', { class: 'cell-title', text: title, title: title }),
       el('td', {}, rep.verdict ? pill(rep.verdict) : '—'),
-      el('td', {}, rep.confidence !== undefined ? confBar(rep.confidence) : '—'),
+      el('td', {}, rep.confidence !== undefined ? el('span', { text: confidenceBand(rep.confidence) }) : '—'),
       el('td', {}, rep.severity ? pill(rep.severity) : '—'),
       el('td', { class: 'cell-muted', text: diagnosedReal(rep, top) ? (top.component || '—') : '—' }),
       el('td', { class: 'cell-muted nowrap', text: shortTime(rep.generated_at || inc.updated_at) })
@@ -386,6 +386,120 @@ function renderTrace(trace, audit) {
   );
 }
 
+function bulletList(items, fallback = 'Unknown.') {
+  const arr = (items || []).filter(Boolean);
+  if (!arr.length) return el('p', { class: 'cell-muted', text: fallback });
+  return el('ul', { class: 'clean-list' }, arr.map((item) => el('li', { text: item })));
+}
+
+function sectionBlock(title, body, headRight = null) {
+  return el('section', { class: 'card section' },
+    el('div', { class: 'card-head' }, el('h2', { text: title }), headRight),
+    el('div', { class: 'card-body' }, body)
+  );
+}
+
+function renderDiagnosis(rep, top, diagnosed) {
+  const band = confidenceBand(rep.confidence);
+  const fields = [
+    ['Likely cause', diagnosed ? top.mechanism : 'Not identified'],
+    ['Affected component', diagnosed ? (top.component || 'Not identified') : 'Not identified'],
+    ['Confidence', el('span', { class: `conf-band ${band.toLowerCase()}`, text: band })],
+  ];
+  return sectionBlock('Diagnosis',
+    el('div', {},
+      el('div', { class: 'lead-grid' }, fields.map(([label, value]) =>
+        el('div', { class: 'lead-item' },
+          el('div', { class: 'lead-label', text: label }),
+          el('div', { class: 'lead-value' }, value instanceof Node ? value : document.createTextNode(String(value)))
+        )
+      )),
+      (rep.recommended_next_checks || []).length
+        ? el('div', { class: 'next-check' },
+            el('span', { class: 'lead-label', text: 'Suggested next check' }),
+            el('div', { class: 'lead-value', text: rep.recommended_next_checks[0] })
+          )
+        : null,
+      sectionSubhead('Evidence'),
+      renderEvidenceList(rep.evidence || [])
+    )
+  );
+}
+
+function sectionSubhead(label) {
+  return el('div', { class: 'subhead', text: label });
+}
+
+function labelValueRows(rows) {
+  return el('div', { class: 'kv-list' }, rows.map(([label, value]) =>
+    el('div', { class: 'kv-row' },
+      el('div', { class: 'kv-label', text: label }),
+      el('div', { class: 'kv-value' }, value instanceof Node ? value : document.createTextNode(String(value ?? 'Unknown.')))
+    )
+  ));
+}
+
+function renderRecommendation(rec) {
+  if (!rec) return sectionBlock('Recommendation', el('p', { class: 'cell-muted', text: 'No recommendation available.' }));
+  const change = (rec.proposed_changes || [])[0];
+  const body = el('div', {},
+    el('p', { class: 'rec-summary', text: rec.summary }),
+    change ? el('div', { class: 'rec-change' },
+      el('div', { class: 'subhead', text: 'Proposed fix' }),
+      el('p', { class: 'rec-change-target', text: `${change.summary} Target: ${change.target || 'Unknown.'}` }),
+      change.steps && change.steps.length ? bulletList(change.steps) : null,
+      change.diff ? el('details', { class: 'diff-box' }, el('summary', { text: 'Proposed diff' }), el('pre', { class: 'diff-text', text: change.diff })) : null
+    ) : null,
+    sectionSubhead('Risks'),
+    bulletList(rec.risks),
+    sectionSubhead('Impact'),
+    labelValueRows([
+      ['Affected pipelines', (rec.impact.affected_pipelines || []).join(', ') || 'Unknown'],
+      ['Affected models', (rec.impact.affected_models || []).join(', ') || 'Unknown'],
+      ['Downstream users', (rec.impact.downstream_users || []).join(', ') || 'Unknown'],
+      ['If nothing is done', rec.impact.impact_if_no_action || 'Unknown.'],
+      ...(rec.impact.unknowns || []).map((u) => ['Unknown', u]),
+    ]),
+    sectionSubhead('Validation'),
+    labelValueRows([
+      ['Before approval', (rec.validation.before_apply || []).join(' ') || 'Unknown.'],
+      ['After approval', (rec.validation.after_apply || []).join(' ') || 'Unknown.'],
+      ['Success looks like', (rec.validation.success_criteria || []).join(' ') || 'Unknown.'],
+      ...(rec.validation.unknowns || []).map((u) => ['Unknown', u]),
+    ]),
+    sectionSubhead('Rollback'),
+    labelValueRows([
+      ['How to undo', (rec.rollback.steps || []).join(' ') || 'Unknown.'],
+      ['May not be reversible', (rec.rollback.irreversible_risks || []).join(' ') || 'Unknown.'],
+      ...(rec.rollback.unknowns || []).map((u) => ['Unknown', u]),
+    ])
+  );
+  return sectionBlock('Recommendation', body,
+    el('span', { class: 'pill pending', text: rec.kind === 'FURTHER_INVESTIGATION' ? 'Further investigation' : 'Proposed fix' }));
+}
+
+function approvalLabel(status) {
+  return status === 'AWAITING_HUMAN_APPROVAL' ? 'Awaiting human approval' : sentence(status || 'Awaiting human approval');
+}
+
+function renderApprovalPackage(id, ap) {
+  if (!ap) return null;
+  const exports = el('div', { class: 'export-actions' },
+    el('a', { class: 'btn', href: `/incidents/${encodeURIComponent(id)}/approval-package.md`, download: `approval_${id}.md`, text: 'Export markdown' }),
+    el('a', { class: 'btn', href: `/incidents/${encodeURIComponent(id)}/approval-package`, download: `approval_${id}.json`, text: 'Export JSON' })
+  );
+  return sectionBlock('Approval package',
+    el('div', {},
+      labelValueRows([
+        ['Approval status', el('span', { class: 'pill pending', text: approvalLabel(ap.status) })],
+        ['Action requested', ap.action_requested || 'Review and decide.'],
+      ]),
+      el('p', { class: 'approval-note', text: ap.export_note || 'No changes have been applied.' })
+    ),
+    exports
+  );
+}
+
 function renderDetail(id, data) {
   navOverview.classList.remove('active');
   const rep = data.report;
@@ -402,10 +516,11 @@ function renderDetail(id, data) {
       onclick: (e) => { e.preventDefault(); navigate('/'); },
     }));
   }
-  const statusLabel = rep
+  const ap = data.approval_package || (rep && rep.approval_package);
+  const statusLabel = ap ? approvalLabel(ap.status) : rep
     ? (rep.verdict === 'FALSE_ALARM' ? 'False alarm' : rep.status === 'INCONCLUSIVE' ? 'Inconclusive' : sentence(rep.status || rep.verdict))
     : sentence(inc.state || 'pending');
-  const statusClass = rep
+  const statusClass = ap ? 'pending' : rep
     ? (rep.verdict === 'FALSE_ALARM' || rep.status === 'INCONCLUSIVE' ? 'inconclusive' : rep.status === 'FAILED' ? 'failed' : 'diagnosed')
     : 'neutral';
 
@@ -417,30 +532,15 @@ function renderDetail(id, data) {
   );
 
   if (!rep) {
-    app.append(card('Summary', el('p', { class: 'cell-muted', text: 'No diagnosis available yet.' })));
+    app.append(sectionBlock('Diagnosis', el('p', { class: 'cell-muted', text: 'No diagnosis available yet.' })));
     app.append(renderTechnicalDetails({}, trace, audit));
     return;
   }
 
-  const band = confidenceBand(rep.confidence);
-  const fields = [
-    ['Likely cause', diagnosed ? top.mechanism : 'Not identified'],
-    ['Affected component', diagnosed ? (top.component || 'Not identified') : 'Not identified'],
-    ['Confidence', el('span', { class: `conf-band ${band.toLowerCase()}`, text: band })],
-    ['Suggested next check', (rep.recommended_next_checks || [])[0] || '—'],
-  ];
   app.append(
-    el('section', { class: 'card section' },
-      el('div', { class: 'card-body' },
-        el('div', { class: 'lead-grid' }, fields.map(([label, value]) =>
-          el('div', { class: 'lead-item' },
-            el('div', { class: 'lead-label', text: label }),
-            el('div', { class: 'lead-value' }, value instanceof Node ? value : document.createTextNode(String(value)))
-          )
-        ))
-      )
-    ),
-    card('Evidence', renderEvidenceList(rep.evidence || []), null, `${(rep.evidence || []).length} items`),
+    renderDiagnosis(rep, top, diagnosed),
+    renderRecommendation(data.remediation || rep.remediation),
+    renderApprovalPackage(id, ap),
     renderTechnicalDetails(rep, trace, audit)
   );
 }

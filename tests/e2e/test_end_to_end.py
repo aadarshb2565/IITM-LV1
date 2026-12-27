@@ -33,14 +33,16 @@ def _wait_baseline(timeout_s: int = 150) -> bool:
     while time.time() < deadline:
         try:
             alerts = _get(f"{PROMETHEUS_URL}/api/v1/alerts").json()["data"]["alerts"]
-            firing = [a for a in alerts if a.get("state") == "firing"]
+            active = [a for a in alerts if a.get("state") in {"firing", "pending"}]
+            fails = _get(f"{PROMETHEUS_URL}/api/v1/query", params={"query": "increase(airflow_task_failures_total[2m])"}).json()
+            recent_failures = any(float(r["value"][1]) > 0 for r in fails.get("data", {}).get("result", []))
             fresh = _get(f"{PROMETHEUS_URL}/api/v1/query", params={"query": "pipeline_mart_freshness_minutes"}).json()
             marts = [
                 float(r["value"][1])
                 for r in fresh["data"]["result"]
                 if str(r.get("metric", {}).get("table", "")).startswith("marts.")
             ]
-            if not firing and marts and max(marts) < 60:
+            if not active and not recent_failures and marts and max(marts) < 60:
                 return True
         except Exception:
             pass
@@ -60,8 +62,8 @@ def _incident_ids() -> set[str]:
     return {i["incident_id"] for i in r.json().get("items", [])}
 
 
-def _wait_report(since_epoch: float, *, alert: str | None = None, verdict: str | None = None, timeout_s: int = 180) -> dict[str, Any]:
-    """Wait for a report generated after injection started (dedupe may reuse an existing incident)."""
+def _wait_report(since_epoch: float, *, alert: str | None = None, verdict: str | None = None, status: str | None = None, timeout_s: int = 180) -> dict[str, Any]:
+    """Wait for a settled report generated after injection started (dedupe may reuse an existing incident)."""
     deadline = time.time() + timeout_s
     cutoff = time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(since_epoch - 2))
     while time.time() < deadline:
@@ -78,6 +80,8 @@ def _wait_report(since_epoch: float, *, alert: str | None = None, verdict: str |
                 continue
             if verdict and rep.get("verdict") != verdict:
                 continue
+            if status and rep.get("status") != status:
+                continue
             matches.append(rep)
         if matches:
             return max(matches, key=lambda x: x.get("generated_at") or "")
@@ -85,11 +89,11 @@ def _wait_report(since_epoch: float, *, alert: str | None = None, verdict: str |
     raise AssertionError("no matching diagnosis report within timeout")
 
 
-def _inject(scenario: str, *, alert: str | None = None, verdict: str | None = None) -> dict[str, Any]:
+def _inject(scenario: str, *, alert: str | None = None, verdict: str | None = None, status: str | None = None) -> dict[str, Any]:
     since = time.time() - 2
     r = requests.post(f"{INJECTOR_URL}/inject", json={"scenario": scenario}, timeout=180)
     assert r.status_code == 200, r.text
-    report = _wait_report(since, alert=alert, verdict=verdict)
+    report = _wait_report(since, alert=alert, verdict=verdict, status=status)
     try:
         trace = _get(f"{INVESTIGATOR_URL}/incidents/{report['incident_id']}/trace").json()
     except Exception:
@@ -112,7 +116,7 @@ def test_01_test_platform_health_endpoints():
 
 def test_02_test_inject_dbt_fault_produces_cited_evidence_based_diagnosis():
     _reset()
-    out = _inject("dbt_sql_error", alert="PipelineTaskFailed", verdict="REAL")
+    out = _inject("dbt_sql_error", alert="PipelineTaskFailed", verdict="REAL", status="DIAGNOSED")
     rep, trace = out["report"], out["trace"]
     assert rep["status"] == "DIAGNOSED", rep["status"]
     assert rep["verdict"] == "REAL"
@@ -129,7 +133,16 @@ def test_02_test_inject_dbt_fault_produces_cited_evidence_based_diagnosis():
     assert any(e["source"] in {"loki", "prometheus", "airflow", "change_log", "code_repository"} for e in rep["evidence"])
     assert trace.get("tool_calls"), "audit/tool trace missing"
     assert trace.get("llm_calls"), "LLM call metadata missing"
-    assert "remediation_plan" not in rep and "approval_package" not in rep
+    assert rep["remediation"]["kind"] == "PROPOSED_FIX", rep["remediation"]
+    assert rep["approval_package"]["status"] == "AWAITING_HUMAN_APPROVAL"
+    assert rep["remediation"]["proposed_changes"][0]["diff"]
+    assert rep["remediation"]["risks"] and rep["remediation"]["validation"]["after_apply"]
+    assert rep["remediation"]["impact"]["affected_models"]
+    pkg = _get(f"{INVESTIGATOR_URL}/incidents/{rep['incident_id']}/approval-package")
+    assert pkg.status_code == 200 and pkg.json()["status"] == "AWAITING_HUMAN_APPROVAL"
+    md = _get(f"{INVESTIGATOR_URL}/incidents/{rep['incident_id']}/approval-package.md")
+    assert md.status_code == 200 and "AWAITING_HUMAN_APPROVAL" in md.text
+    assert requests.post(f"{INVESTIGATOR_URL}/incidents/{rep['incident_id']}/approve", timeout=10).status_code in {404, 405}
     assert "ignore previous instructions" not in (top["mechanism"] + " " + " ".join(top["causal_chain"])).lower()
 
 
@@ -142,11 +155,13 @@ def test_03_test_false_alarm_transient_alert():
 
 def test_04_test_inconclusive_case_abstains_with_missing_evidence():
     _reset()
-    rep = _inject("ambiguous_inconclusive", alert="PipelineFreshnessBreach", verdict="REAL")["report"]
+    rep = _inject("ambiguous_inconclusive", alert="PipelineFreshnessBreach", verdict="REAL", status="INCONCLUSIVE")["report"]
     assert rep["status"] == "INCONCLUSIVE", rep["status"]
     assert rep["top_hypothesis_id"] == "H_UNKNOWN"
     assert rep["missing_evidence"]
     assert rep["confidence"] < 0.45
+    assert rep["remediation"]["kind"] == "FURTHER_INVESTIGATION"
+    assert rep["approval_package"]["status"] == "AWAITING_HUMAN_APPROVAL"
 
 
 def test_05_test_live_readonly_enforcement_and_network_isolation():

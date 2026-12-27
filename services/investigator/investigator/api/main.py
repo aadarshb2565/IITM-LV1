@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 
 from investigator.config import load_settings
@@ -78,6 +78,7 @@ async def ui_overview() -> dict[str, Any]:
                     "top_hypothesis_id": report.get("top_hypothesis_id"),
                     "top_component": top.get("component") if top else None,
                     "top": {"component": top.get("component"), "failure_domain": top.get("failure_domain")} if top else None,
+                    "approval_package": report.get("approval_package"),
                 },
             })
         else:
@@ -100,12 +101,35 @@ async def get_incident_overview(incident_id: str) -> dict[str, Any]:
     inc = await engine.store.get_incident(incident_id)
     if not inc:
         raise HTTPException(status_code=404, detail="incident not found")
+    report = _load_json("report.json", incident_id)
     return {
         "incident": inc,
-        "report": _load_json("report.json", incident_id),
+        "report": report,
+        "remediation": report.get("remediation") if report else None,
+        "approval_package": report.get("approval_package") if report else None,
         "trace": _load_json("trace.json", incident_id),
         "audit": await engine.store.list_audit(incident_id=incident_id, limit=2000),
     }
+
+
+@app.get("/incidents/{incident_id}/approval-package")
+async def get_approval_package(incident_id: str) -> JSONResponse:
+    package = _load_json("approval_package.json", incident_id)
+    if package is None:
+        report = _load_json("report.json", incident_id) or {}
+        package = report.get("approval_package")
+    if package is None:
+        raise HTTPException(status_code=404, detail="approval package not found")
+    return JSONResponse(package, headers={"Content-Disposition": f'attachment; filename="approval_{incident_id}.json"'})
+
+
+@app.get("/incidents/{incident_id}/approval-package.md")
+async def get_approval_package_md(incident_id: str) -> PlainTextResponse:
+    path = (settings.reports_dir / incident_id / "approval_package.md").resolve()
+    if not path.exists() or settings.reports_dir.resolve() not in path.parents:
+        raise HTTPException(status_code=404, detail="approval package not found")
+    return PlainTextResponse(path.read_text(encoding="utf-8"), media_type="text/markdown; charset=utf-8",
+                             headers={"Content-Disposition": f'attachment; filename="approval_{incident_id}.md"'})
 
 
 @app.get("/incidents/{incident_id}/report")

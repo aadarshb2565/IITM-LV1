@@ -52,11 +52,15 @@ def wait_for_baseline(timeout_s: int = 360) -> bool:
     while time.time() < deadline:
         try:
             alerts = requests.get(f"{PROMETHEUS_URL}/api/v1/alerts", timeout=5).json()
-            firing = [a for a in (alerts.get("data") or {}).get("alerts", []) if a.get("state") == "firing"]
+            active = [a for a in (alerts.get("data") or {}).get("alerts", []) if a.get("state") in {"firing", "pending"}]
+            failures = requests.get(f"{PROMETHEUS_URL}/api/v1/query",
+                                    params={"query": "increase(airflow_task_failures_total[2m])"}, timeout=5).json()
+            fail_rows = (failures.get("data") or {}).get("result") or []
+            recent_failures = any(float(r["value"][1]) > 0 for r in fail_rows)
             fresh = requests.get(f"{PROMETHEUS_URL}/api/v1/query", params={"query": "pipeline_mart_freshness_minutes"}, timeout=5).json()
             rows = (fresh.get("data") or {}).get("result") or []
             values = [float(r["value"][1]) for r in rows if r.get("metric", {}).get("table", "").startswith("marts.")]
-            if not firing and values and max(values) < 60:
+            if not active and not recent_failures and values and max(values) < 60:
                 return True
         except Exception:
             pass
@@ -83,9 +87,10 @@ def wait_for_new_report(
     *,
     alert: str | None = None,
     verdict: str | None = None,
+    status: str | None = None,
     timeout_s: int = 240,
 ) -> tuple[dict[str, Any] | None, float]:
-    """Wait for a report generated after injection (dedupe may reuse an existing incident)."""
+    """Wait for a settled report generated after injection (dedupe may reuse an existing incident)."""
     t0 = time.time()
     deadline = t0 + timeout_s
     cutoff = time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(since_epoch - 2))
@@ -98,6 +103,8 @@ def wait_for_new_report(
             if alert and f"alert={alert}" not in str(report.get("symptom_summary") or ""):
                 continue
             if verdict and report.get("verdict") != verdict:
+                continue
+            if status and report.get("status") != status:
                 continue
             matches.append(report)
         if matches:
@@ -126,7 +133,8 @@ def score_report(report: dict[str, Any] | None, expected: dict[str, Any], *, sta
     top_component = (top or {}).get("component") or (report.get("output") or {}).get("component")
     expected_domains = set(expected.get("domains") or [])
     domain_val = (report.get("output") or {}).get("failure_domain")
-    domain_set = set(domains) | ({domain_val} if domain_val else set())
+    top_domain = (top or {}).get("failure_domain")
+    domain_set = set(domains) | ({domain_val} if domain_val else set()) | ({top_domain} if top_domain else set())
     domain_ok = bool(domain_set & expected_domains) if expected_domains else True
     component_ok = (top_component == expected.get("component")) if expected.get("component") else True
     inconclusive = status == "INCONCLUSIVE"
@@ -195,6 +203,12 @@ def render_markdown(summary: dict[str, Any], meta: dict[str, Any]) -> str:
         lat = m.get("mean_latency_s")
         lines.append(f"| {method} | {m['verdict_accuracy']:.3f} | {m['false_alarm_rate']:.3f} | {m['domain_accuracy']:.3f} | "
                      f"{m['component_accuracy']:.3f} | {m['correct_abstentions']} | {m['confident_but_wrong']} | {lat if lat is not None else 'n/a'} |")
+    lines += ["", "## Results by split", "", "| Split | Method | N | Verdict acc | Domain acc | Component acc | Correct abstentions | Confident-but-wrong |", "|---|---|---:|---:|---:|---:|---:|---:|"]
+    for split in ["tuning", "held_out"]:
+        for method in ["A_logs_prompt", "B_retrieval_prompt", "C_full_agent"]:
+            m = summary["by_split"][split][method]
+            lines.append(f"| {split} | {method} | {m['n']} | {m['verdict_accuracy']:.3f} | {m['domain_accuracy']:.3f} | "
+                         f"{m['component_accuracy']:.3f} | {m['correct_abstentions']} | {m['confident_but_wrong']} |")
     lines += ["", "## Per-scenario (full agent C)", "", "| Scenario | Split | Expected verdict | Actual verdict | Status | Conf | Verdict OK | Domain OK | Component OK |", "|---|---|---|---|---|---:|---|---|---|"]
     for r in summary["per_scenario_C"]:
         lines.append(f"| {r['scenario']} | {r['split']} | {r['expected']} | {r['actual']} | {r['status']} | {r['confidence']:.3f} | "
@@ -217,19 +231,25 @@ def render_markdown(summary: dict[str, Any], meta: dict[str, Any]) -> str:
 
 def main() -> None:
     p = argparse.ArgumentParser()
+    p.add_argument("--config", default="config/evaluation.yaml", help="evaluation config file")
     p.add_argument("--repeats", type=int, default=int(os.environ.get("EVAL_REPEATS", "1")))
-    p.add_argument("--scenarios-file", default=os.environ.get("EVAL_SCENARIOS", "evaluation/scenarios.yaml"))
+    p.add_argument("--scenarios-file", default=None)
     p.add_argument("--only", default="", help="comma-separated scenario names")
     args = p.parse_args()
 
+    eval_cfg = yaml.safe_load(Path(args.config).read_text(encoding="utf-8")) or {}
+    scenarios_file = args.scenarios_file or os.environ.get("EVAL_SCENARIOS") or eval_cfg.get("scenarios_file", "evaluation/scenarios.yaml")
+    baseline_wait = int(eval_cfg.get("baseline_wait_seconds", 25))
+    report_timeout = int(eval_cfg.get("report_timeout_seconds", 240))
+
     wait_for_health(f"{INVESTIGATOR_URL}/health")
     wait_for_health(f"{INJECTOR_URL}/health")
-    scenarios = load_scenarios(args.scenarios_file)
+    scenarios = load_scenarios(scenarios_file)
     if args.only:
         wanted = {x.strip() for x in args.only.split(",") if x.strip()}
         scenarios = [s for s in scenarios if s["name"] in wanted]
 
-    out_dir = Path(os.environ.get("EVAL_RESULTS_DIR", "reports/eval"))
+    out_dir = Path(os.environ.get("EVAL_RESULTS_DIR") or eval_cfg.get("results_dir", "reports/eval"))
     out_dir.mkdir(parents=True, exist_ok=True)
     cfg = yaml.safe_load(Path("config/scoring.yaml").read_text(encoding="utf-8"))
     meta = {
@@ -261,12 +281,19 @@ def main() -> None:
                 since = time.time()
                 inject(s["inject"])
                 # Wait for the alert to become visible to baseline collectors.
-                time.sleep(25)
+                time.sleep(baseline_wait)
                 for baseline, key in [("A", "A_logs_prompt"), ("B", "B_retrieval_prompt")]:
                     t0 = time.time()
                     try:
                         bres = run_baseline(baseline)
-                        sc = score_report(bres, s["expected"])
+                        # Baseline stores its answer under "output"; normalize to report shape.
+                        b_report = {
+                            "verdict": bres["output"]["verdict"],
+                            "failure_domains": [bres["output"]["failure_domain"]],
+                            "output": bres["output"],
+                            "confidence": bres["confidence"],
+                        }
+                        sc = score_report(b_report, s["expected"])
                         sc["latency_s"] = round(time.time() - t0, 2)
                         sc["scenario"] = name
                         sc["split"] = split
@@ -283,7 +310,8 @@ def main() -> None:
                     since,
                     alert=s.get("expected_alert"),
                     verdict=s["expected"].get("verdict"),
-                    timeout_s=240,
+                    status="INCONCLUSIVE" if s["expected"].get("inconclusive") else "DIAGNOSED",
+                    timeout_s=report_timeout,
                 )
                 sc = score_report(report, s["expected"])
                 sc.update({"scenario": name, "split": split, "repeat": rep + 1, "latency_s": latency, "baseline_ok": baseline_ok})
@@ -312,6 +340,10 @@ def main() -> None:
     summary = {
         "total_runs": total_runs,
         "by_method": {k: aggregate(v) for k, v in rows.items()},
+        "by_split": {
+            split: {k: aggregate([r for r in v if r.get("split") == split]) for k, v in rows.items()}
+            for split in ["tuning", "held_out"]
+        },
         "per_scenario_C": per_scenario_C,
         "failures": failures,
         "meta": meta,

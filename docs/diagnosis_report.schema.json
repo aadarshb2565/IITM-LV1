@@ -1,5 +1,90 @@
 {
   "$defs": {
+    "ApprovalPackage": {
+      "properties": {
+        "status": {
+          "$ref": "#/$defs/ApprovalStatus",
+          "default": "AWAITING_HUMAN_APPROVAL"
+        },
+        "action_requested": {
+          "title": "Action Requested",
+          "type": "string"
+        },
+        "recommendation_kind": {
+          "$ref": "#/$defs/RemediationKind"
+        },
+        "diagnosis_summary": {
+          "title": "Diagnosis Summary",
+          "type": "string"
+        },
+        "proposed_fix_summary": {
+          "title": "Proposed Fix Summary",
+          "type": "string"
+        },
+        "risks": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Risks",
+          "type": "array"
+        },
+        "impact_summary": {
+          "title": "Impact Summary",
+          "type": "string"
+        },
+        "validation_summary": {
+          "title": "Validation Summary",
+          "type": "string"
+        },
+        "rollback_summary": {
+          "title": "Rollback Summary",
+          "type": "string"
+        },
+        "evidence_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "unknowns": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Unknowns",
+          "type": "array"
+        },
+        "generated_at": {
+          "format": "date-time",
+          "title": "Generated At",
+          "type": "string"
+        },
+        "export_note": {
+          "default": "This package is for human review only. No changes have been applied.",
+          "title": "Export Note",
+          "type": "string"
+        }
+      },
+      "required": [
+        "action_requested",
+        "recommendation_kind",
+        "diagnosis_summary",
+        "proposed_fix_summary",
+        "impact_summary",
+        "validation_summary",
+        "rollback_summary"
+      ],
+      "title": "ApprovalPackage",
+      "type": "object"
+    },
+    "ApprovalStatus": {
+      "enum": [
+        "AWAITING_HUMAN_APPROVAL",
+        "NOT_APPLICABLE"
+      ],
+      "title": "ApprovalStatus",
+      "type": "string"
+    },
     "CausalLink": {
       "properties": {
         "cause": {
@@ -270,6 +355,181 @@
       "title": "Hypothesis",
       "type": "object"
     },
+    "ImpactAssessment": {
+      "properties": {
+        "affected_pipelines": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Affected Pipelines",
+          "type": "array"
+        },
+        "affected_models": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Affected Models",
+          "type": "array"
+        },
+        "downstream_users": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Downstream Users",
+          "type": "array"
+        },
+        "impact_if_no_action": {
+          "default": "Unknown.",
+          "title": "Impact If No Action",
+          "type": "string"
+        },
+        "unknowns": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Unknowns",
+          "type": "array"
+        }
+      },
+      "title": "ImpactAssessment",
+      "type": "object"
+    },
+    "ProposedChange": {
+      "properties": {
+        "summary": {
+          "title": "Summary",
+          "type": "string"
+        },
+        "change_type": {
+          "default": "unknown",
+          "title": "Change Type",
+          "type": "string"
+        },
+        "target": {
+          "default": "unknown",
+          "title": "Target",
+          "type": "string"
+        },
+        "diff": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Diff"
+        },
+        "steps": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Steps",
+          "type": "array"
+        },
+        "evidence_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "summary"
+      ],
+      "title": "ProposedChange",
+      "type": "object"
+    },
+    "RemediationKind": {
+      "enum": [
+        "PROPOSED_FIX",
+        "FURTHER_INVESTIGATION"
+      ],
+      "title": "RemediationKind",
+      "type": "string"
+    },
+    "RemediationRecommendation": {
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/RemediationKind"
+        },
+        "summary": {
+          "title": "Summary",
+          "type": "string"
+        },
+        "proposed_changes": {
+          "items": {
+            "$ref": "#/$defs/ProposedChange"
+          },
+          "title": "Proposed Changes",
+          "type": "array"
+        },
+        "risks": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Risks",
+          "type": "array"
+        },
+        "impact": {
+          "$ref": "#/$defs/ImpactAssessment"
+        },
+        "validation": {
+          "$ref": "#/$defs/ValidationPlan"
+        },
+        "rollback": {
+          "$ref": "#/$defs/RollbackPlan"
+        },
+        "supporting_evidence_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Supporting Evidence Ids",
+          "type": "array"
+        },
+        "confidence_note": {
+          "default": "",
+          "title": "Confidence Note",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "summary"
+      ],
+      "title": "RemediationRecommendation",
+      "type": "object"
+    },
+    "RollbackPlan": {
+      "properties": {
+        "steps": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Steps",
+          "type": "array"
+        },
+        "irreversible_risks": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Irreversible Risks",
+          "type": "array"
+        },
+        "unknowns": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Unknowns",
+          "type": "array"
+        }
+      },
+      "title": "RollbackPlan",
+      "type": "object"
+    },
     "Severity": {
       "enum": [
         "critical",
@@ -316,6 +576,40 @@
         "event"
       ],
       "title": "TimelineEvent",
+      "type": "object"
+    },
+    "ValidationPlan": {
+      "properties": {
+        "before_apply": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Before Apply",
+          "type": "array"
+        },
+        "after_apply": {
+          "items": {
+            "type": "string"
+          },
+          "title": "After Apply",
+          "type": "array"
+        },
+        "success_criteria": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Success Criteria",
+          "type": "array"
+        },
+        "unknowns": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Unknowns",
+          "type": "array"
+        }
+      },
+      "title": "ValidationPlan",
       "type": "object"
     },
     "Verdict": {
@@ -444,6 +738,28 @@
       "title": "Recommended Next Checks",
       "type": "array"
     },
+    "remediation": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/RemediationRecommendation"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "approval_package": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ApprovalPackage"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
     "limits": {
       "additionalProperties": true,
       "title": "Limits",
@@ -463,8 +779,8 @@
     "title",
     "symptom_summary"
   ],
-  "title": "Incident Intelligence Diagnosis Report (Level 1)",
+  "title": "Incident Intelligence Diagnosis Report",
   "type": "object",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "Schema-validated diagnosis report. Confidence is an uncalibrated evidence score computed by deterministic code."
+  "description": "Schema-validated diagnosis, remediation recommendation, and approval package. Confidence is an uncalibrated evidence score. No changes are applied by the agent."
 }
