@@ -1,6 +1,8 @@
 # Incident Intelligence (Level 2 incident agent)
 
-A read-only, agentic **Level 2 Incident Intelligence** agent for a demo data platform. It detects and diagnoses incidents using a dependency/lineage graph, tests falsifiable hypotheses with real tool calls, and produces an evidence-backed diagnosis report with a deterministic confidence score; it then builds a remediation recommendation (or further-investigation steps) and an exportable approval package, stopping at the human approval gate.
+A read-only, agentic **Level 2 incident agent for data pipelines**. It detects and diagnoses incidents using a dependency/lineage graph, tests falsifiable hypotheses with real tool calls, and produces an evidence-backed diagnosis report with a deterministic confidence score; it then builds a remediation recommendation (or further-investigation steps) and an exportable approval package, stopping at the human approval gate.
+
+It is currently demonstrated on a simulated Airflow and dbt data platform (`demo/`). The product core is stack-agnostic in principle but is not claimed to work on any stack without installation-specific config (`config/topology.yaml`, `config/architecture.md`, prompts) and connector wiring supplied by the operator.
 
 > **Advisor only — ends at a human approval gate.** The agent never changes code, configuration, or infrastructure. It has no Docker socket, no shell/SSH, no direct credentials, and no endpoint to apply, run, merge, or deploy anything. The agent proposes an exact change for human review and stops at **`Awaiting human approval`**; no changes are applied.
 
@@ -11,7 +13,7 @@ A read-only, agentic **Level 2 Incident Intelligence** agent for a demo data pla
 3. **Can answer INCONCLUSIVE.** If confidence is below threshold, `UNKNOWN` wins, or the margin/score is too low, the report says `INCONCLUSIVE` and lists missing evidence.
 4. **False-alarm detection.** Transient soft-severity alerts with no hard failure signature are classified `FALSE_ALARM` in Detect, before hypothesis scoring.
 5. **Evidence-backed remediation, stopped at approval.** When diagnosis is strong, the agent cites the evidence for an exact proposed patch, risks, impact, before/after validation, and rollback; when evidence is weak, it recommends further investigation instead of a fix. The approval package is exportable as Markdown or JSON and always ends at `Awaiting human approval`.
-6. **Benchmarked against baselines.** `evaluation/` compares the full agent to simpler baselines (logs-in-prompt, retrieval+one-prompt) on tuning and held-out injected faults.
+6. **Benchmarked against baselines.** The product `evaluation/` harness compares the full agent to simpler baselines (logs-in-prompt, retrieval+one-prompt) on tuning and held-out injected faults, using demo scenarios from `demo/evaluation/scenarios.yaml`.
 
 This is intentionally different from "LLM + observability query chat". The LLM proposes hypotheses and check parameters; code executes checks and scores evidence.
 
@@ -79,7 +81,7 @@ Reports label confidence as **"uncalibrated evidence score"** until calibrated o
 - No Docker socket, no shell/SSH tools, no platform or LLM credentials mounted.
 - Gateway is the sole bridge: fail-closed allowlist of read operations and optional LLM completion via `/llm/complete`; credentials live in gateway only.
 - Warehouse access goes through `warehouse-reader` using a **read-only Postgres role**, parameterized allowlisted templates, `BEGIN READ ONLY`, statement timeout, row limit, and PII/secret masking.
-- Pipeline repo is mounted read-only (`scripts/init_pipeline_repo.sh` seeds realistic commits).
+- Pipeline repo is mounted read-only (`demo/scripts/init_pipeline_repo.sh` seeds realistic commits).
 - The approval package is read-only output: Markdown/JSON downloads and no approval-execution endpoint.
 - Investigator writes only to its own SQLite incident store and `reports/out` volume; every tool call and LLM call is audited.
 
