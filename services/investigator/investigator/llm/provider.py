@@ -259,27 +259,27 @@ def _mock_response(user: str) -> str:
     # Fix-proposal context: the LLM is asked to recommend a fix, not hypotheses.
     if "top_hypothesis" in ctx:
         return json.dumps({
-            "summary": "Rotate the expired source API credential (human action).",
+            "summary": "Rotate the expired upstream API credential (human action).",
             "proposed_changes": [{
                 "change_type": "manual_step",
-                "target": "source_api credential",
+                "target": "upstream API credential",
                 "diff": None,
-                "summary": "Rotate the expired source API credential in the credential store.",
+                "summary": "Rotate the expired upstream API credential in the credential store.",
                 "steps": [
-                    "Open the credential store and confirm the source_api credential is expired.",
-                    "Rotate the source_api credential and store the new value.",
+                    "Open the credential store and confirm the upstream API credential is expired.",
+                    "Rotate the upstream API credential and store the new value.",
                     "Update the connector configuration to use the new credential.",
-                    "Confirm the source-api alert clears and ingestion resumes.",
+                    "Confirm the upstream alert clears and ingestion resumes.",
                 ],
                 "evidence_ids": [],
                 "protected": True,
-                "risks": ["Credential rotation could briefly disrupt source-api ingestion."],
+                "risks": ["Credential rotation could briefly disrupt upstream ingestion."],
             }],
-            "risks": ["Requires human action; not automated.", "Credential rotation could briefly disrupt source-api ingestion."],
-            "impact_if_no_action": "Source API ingestion continues to fail with 401 responses.",
+            "risks": ["Requires human action; not automated.", "Credential rotation could briefly disrupt upstream ingestion."],
+            "impact_if_no_action": "Upstream API ingestion continues to fail with authentication errors.",
             "validation_before": ["Confirm the new credential value out of band before updating the connector."],
-            "validation_after": ["Confirm source-api alerts clear and ingestion resumes."],
-            "validation_success": ["Source-api task runs succeed without authentication errors."],
+            "validation_after": ["Confirm upstream alerts clear and ingestion resumes."],
+            "validation_success": ["Upstream task runs succeed without authentication errors."],
             "rollback_steps": ["If ingestion breaks after rotation, re-check the credential value and connector config."],
             "rollback_irreversible": ["Credentials cannot be un-rotated; the previous value is lost."],
             "confidence_note": "No correlated code commit exists; the cause is an expired credential requiring manual rotation."
