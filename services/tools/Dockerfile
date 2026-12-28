@@ -13,7 +13,5 @@ COPY services/warehouse_reader/pyproject.toml /tmp/warehouse_reader/pyproject.to
 COPY services/warehouse_reader/warehouse_reader /tmp/warehouse_reader/warehouse_reader
 COPY services/change_log/pyproject.toml /tmp/change_log/pyproject.toml
 COPY services/change_log/change_log /tmp/change_log/change_log
-COPY services/injector/pyproject.toml /tmp/injector/pyproject.toml
-COPY services/injector/injector /tmp/injector/injector
-RUN pip install --no-cache-dir -e /tmp/investigator -e /tmp/gateway -e /tmp/warehouse_reader -e /tmp/change_log -e /tmp/injector
+RUN pip install --no-cache-dir -e /tmp/investigator -e /tmp/gateway -e /tmp/warehouse_reader -e /tmp/change_log
 CMD ["bash"]

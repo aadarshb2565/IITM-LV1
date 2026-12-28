@@ -4,7 +4,7 @@ from investigator.knowledge.bm25 import BM25, load_chunks, retrieve_for_snapshot
 
 
 def test_bm25_loads_knowledge_and_filters_to_neighborhood():
-    root = Path("knowledge")
+    root = Path("demo/knowledge")
     chunks = load_chunks(root)
     assert len(chunks) >= 5
     hits = retrieve_for_snapshot(root, "transformation SQL missing column commit", ["dbt_runner", "stg_orders"], top_k=3)
@@ -14,7 +14,7 @@ def test_bm25_loads_knowledge_and_filters_to_neighborhood():
 
 
 def test_bm25_ranking_and_reviewed_flag():
-    chunks = load_chunks("knowledge")
+    chunks = load_chunks("demo/knowledge")
     bm = BM25(chunks)
     hits = bm.search("human reviewed incident contract rename source_api", top_k=5)
     assert hits

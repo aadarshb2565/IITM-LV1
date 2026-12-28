@@ -2,12 +2,23 @@ SHELL := /bin/bash
 .DEFAULT_GOAL := help
 COMPOSE ?= docker compose
 PROFILE ?= full
+STACK ?= demo
 ENV_FILE ?= .env
 
+# STACK=demo (default) adds the example platform and injector from demo/docker-compose.yml.
+# STACK=product uses only the core compose file and blank example templates in config/
+# (no demo/ directory required). PROFILE=lite disables optional demo observability services.
+COMPOSE_FILES := -f docker-compose.yml
 ifeq ($(PROFILE),lite)
-	COMPOSE_FILES := -f docker-compose.yml -f docker-compose.lite.yml
+	COMPOSE_FILES += -f docker-compose.lite.yml
+endif
+ifeq ($(STACK),demo)
+	COMPOSE_FILES += -f demo/docker-compose.yml
+	RUFF_DIRS := services tests demo/services/injector
+	MYPY_DIRS := services/investigator services/gateway services/warehouse_reader services/change_log demo/services/injector
 else
-	COMPOSE_FILES := -f docker-compose.yml
+	RUFF_DIRS := services tests
+	MYPY_DIRS := services/investigator services/gateway services/warehouse_reader services/change_log
 endif
 
 DC := $(COMPOSE) $(COMPOSE_FILES) --env-file $(ENV_FILE)
@@ -15,7 +26,7 @@ export DC
 
 EVAL_REPEATS ?= 1
 
-.PHONY: help setup up down demo demo-level2 reset inject lint test test-unit test-e2e test-safety eval ui logs clean
+.PHONY: help setup up down demo demo-level2 reset inject lint test test-unit test-e2e test-safety product-check ui logs clean
 
 help: ## Show targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS=":.*?## "}; {printf "\033[36m%-18s\033[0m %s\n", $$1, $$2}'
@@ -43,14 +54,14 @@ inject: setup ## Inject a fault: make inject SCENARIO=<name>
 	$(DC) run --rm injector python -m injector.cli inject --scenario $(SCENARIO)
 
 demo: setup ## One-command demo: start, wait for healthy baseline, inject sample fault, run investigator
-	./scripts/demo.sh
+	./demo/scripts/demo.sh
 
 demo-level2: setup ## Repeatable Level 2 incident-agent demo ending at the human approval gate
-	./scripts/demo_level2.sh
+	./demo/scripts/demo_level2.sh
 
 lint: ## Run lint/type checks in Docker
-	$(DC) --profile tools run --rm tools ruff check services tests
-	$(DC) --profile tools run --rm tools mypy services/investigator services/gateway services/warehouse_reader services/change_log services/injector
+	$(DC) --profile tools run --rm tools ruff check $(RUFF_DIRS)
+	$(DC) --profile tools run --rm tools mypy $(MYPY_DIRS)
 
 test: test-unit test-safety ## Run all tests in Docker
 
@@ -72,6 +83,10 @@ eval: setup ## Run benchmark evaluation (EVAL_REPEATS=2 for repeats)
 
 report: ## Generate usage declaration from audit log
 	$(DC) --profile tools run --rm tools python -m scripts.usage_report
+
+product-check: setup ## Validate that the product compose and blank example config start without demo/
+	docker compose -f docker-compose.yml --env-file $(ENV_FILE) config -q
+	docker compose -f docker-compose.yml --env-file $(ENV_FILE) --profile tools run --rm tools python -c "from investigator.config import load_settings; from investigator.startup_validation import validate_startup_config; validate_startup_config(load_settings()); print('product startup config OK')"
 
 clean: down ## Remove generated artifacts
 	rm -rf reports/out/* .pytest_cache .mypy_cache .ruff_cache

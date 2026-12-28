@@ -10,7 +10,7 @@ if [ -f .env ]; then
   set +a
 fi
 
-DC=${DC:-"docker compose --env-file .env -f docker-compose.yml"}
+DC=${DC:-"docker compose --env-file .env -f docker-compose.yml -f demo/docker-compose.yml"}
 AIRFLOW_PORT=${AIRFLOW_PORT:-8080}
 INVESTIGATOR_UI_PORT=${INVESTIGATOR_UI_PORT:-8088}
 SCENARIO=${SCENARIO:-dbt_sql_error}

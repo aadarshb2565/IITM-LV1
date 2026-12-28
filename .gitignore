@@ -12,6 +12,7 @@ reports/out/
 reports/eval/*_r*.json
 reports/ui/static/generated/
 platform/pipeline_repo/
+demo/platform/pipeline_repo/
 data/
 *.log
 .DS_Store

@@ -8,7 +8,7 @@ if [ -f .env ]; then
   set +a
 fi
 
-DC=${DC:-"docker compose --env-file .env -f docker-compose.yml"}
+DC=${DC:-"docker compose --env-file .env -f docker-compose.yml -f demo/docker-compose.yml"}
 AIRFLOW_PORT=${AIRFLOW_PORT:-8080}
 INVESTIGATOR_UI_PORT=${INVESTIGATOR_UI_PORT:-8088}
 PROMETHEUS_PORT=${PROMETHEUS_PORT:-9090}
@@ -18,7 +18,7 @@ CHANGE_LOG_PORT=${CHANGE_LOG_PORT:-8103}
 DEMO_INJECT=${DEMO_INJECT:-dbt_sql_error}
 
 echo "==> Seeding pipeline Git repository (realistic history for code-diff checks)"
-$DC --profile tools run --rm tools bash /workspace/scripts/init_pipeline_repo.sh
+$DC --profile tools run --rm tools bash /workspace/demo/scripts/init_pipeline_repo.sh
 
 echo "==> Starting demo platform (this can take a few minutes on first run)"
 $DC up -d --build

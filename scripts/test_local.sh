@@ -20,6 +20,6 @@ else
   source "$VENV/bin/activate"
 fi
 
-export PYTHONPATH="$ROOT/services/investigator:$ROOT/services/gateway:$ROOT/services/warehouse_reader:$ROOT/services/change_log:$ROOT/services/injector"
+export PYTHONPATH="$ROOT/services/investigator:$ROOT/services/gateway:$ROOT/services/warehouse_reader:$ROOT/services/change_log:$ROOT/demo/services/injector"
 cd "$ROOT"
 python -m pytest -q tests/unit tests/safety "$@"

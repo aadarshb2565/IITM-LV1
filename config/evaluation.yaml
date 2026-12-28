@@ -1,4 +1,6 @@
-scenarios_file: evaluation/scenarios.yaml
+scenarios_file: demo/evaluation/scenarios.yaml
+topology_file: demo/config/topology.yaml
+knowledge_dir: demo/knowledge
 results_dir: reports/eval
 baseline_wait_seconds: 20
 report_timeout_seconds: 300

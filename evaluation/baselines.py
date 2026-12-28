@@ -70,7 +70,7 @@ def _mock_baseline(user: str) -> str:
     """Deterministic offline stub for A/B (no typed checks, no scoring)."""
     low = user.lower()
     domains = [str(d) for d in (yaml.safe_load(Path("config/domains.yaml").read_text()).get("domains") or [])]
-    topology = yaml.safe_load(Path("config/topology.yaml").read_text())
+    topology = yaml.safe_load(Path(os.environ.get("TOPOLOGY_PATH", "demo/config/topology.yaml")).read_text())
     nodes = list(topology.get("services", {})) + list(topology.get("datasets", {}))
     keywords = yaml.safe_load(Path("config/domains.yaml").read_text()).get("detection_keywords", {})
     chosen = "other"
@@ -115,7 +115,7 @@ def collect_context(baseline: str, *, window_minutes: int = 30) -> dict[str, Any
     })
     streams = (((logs.get("data") or {}).get("data") or {}).get("result") or [])
     log_lines = [f"[{s.get('stream', {}).get('service', '?')}] {redact_text(line)[:400]}" for s in streams for _, line in s.get("values", [])][:80]
-    topology = yaml.safe_load(Path("config/topology.yaml").read_text())
+    topology = yaml.safe_load(Path(os.environ.get("TOPOLOGY_PATH", "demo/config/topology.yaml")).read_text())
     out: dict[str, Any] = {
         "symptom": redact_text(symptom)[:1000],
         "log_count": len(log_lines),
@@ -127,7 +127,7 @@ def collect_context(baseline: str, *, window_minutes: int = 30) -> dict[str, Any
         changes = _get("/change-log/changes", params={"since": __import__("datetime").datetime.fromtimestamp(now - window_minutes * 60, __import__("datetime").timezone.utc).isoformat(), "limit": 25})
         out["changes"] = ((changes.get("data") or {}).get("items") or [])[:15]
         out["alerts"] = [{"labels": a.get("labels"), "annotations": a.get("annotations")} for a in firing[:5]]
-        out["knowledge"] = retrieve_for_snapshot("knowledge", symptom + " " + " ".join(log_lines[:15]), out["topology_nodes"], top_k=5)
+        out["knowledge"] = retrieve_for_snapshot(os.environ.get("KNOWLEDGE_DIR", "demo/knowledge"), symptom + " " + " ".join(log_lines[:15]), out["topology_nodes"], top_k=5)
     return out
 
 

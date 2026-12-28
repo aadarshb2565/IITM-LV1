@@ -54,7 +54,7 @@ def test_proposed_fix_and_approval_gate():
 
     import yaml
 
-    topo = TopologyGraph.from_config(yaml.safe_load(Path("config/topology.yaml").read_text()))
+    topo = TopologyGraph.from_config(yaml.safe_load(Path("demo/config/topology.yaml").read_text()))
     rec, pkg = build_remediation(_report(), topo)
     assert rec.kind == RemediationKind.PROPOSED_FIX
     assert rec.proposed_changes[0].diff and "-bad" in rec.proposed_changes[0].diff
@@ -133,7 +133,7 @@ def test_reversed_patch_applies_cleanly_and_matches_instructions(tmp_path):
         "files": [str(target)],
         "diff_excerpt": diff_excerpt,
     }]}
-    topo = TopologyGraph.from_config(yaml.safe_load(Path("config/topology.yaml").read_text()))
+    topo = TopologyGraph.from_config(yaml.safe_load(Path("demo/config/topology.yaml").read_text()))
     rec, pkg = build_remediation(rep, topo)
     assert rec.kind == RemediationKind.PROPOSED_FIX
     assert pkg.status == ApprovalStatus.AWAITING_HUMAN_APPROVAL

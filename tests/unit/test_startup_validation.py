@@ -35,11 +35,21 @@ def _copy_config(tmp_path: Path) -> Path:
     root = tmp_path / "install"
     (root / "config").mkdir(parents=True)
     (root / "prompts").mkdir()
-    for name in ("topology.yaml", "scoring.yaml", "domains.yaml", "llm.yaml", "architecture.md"):
+    for name in ("topology.yaml", "architecture.md"):
+        shutil.copy(REPO / "demo" / "config" / name, root / "config" / name)
+    for name in ("scoring.yaml", "domains.yaml", "llm.yaml"):
         shutil.copy(REPO / "config" / name, root / "config" / name)
     for p in (REPO / "prompts").glob("*.txt"):
         shutil.copy(p, root / "prompts" / p.name)
     return root
+
+
+def test_product_blank_templates_validate_without_demo():
+    result = validate_startup_config(_settings(REPO))
+    assert result.topology["services"] == {}
+    assert result.topology["datasets"] == {}
+    assert result.topology["dependencies"] == []
+    assert "Protected areas" in result.architecture.sections
 
 
 def test_repo_config_and_architecture_validate():

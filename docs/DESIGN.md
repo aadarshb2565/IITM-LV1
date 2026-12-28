@@ -6,7 +6,7 @@ This is a read-only Incident Intelligence **advisor** for a demo data platform. 
 
 ### Components
 
-- **Demo data platform (Docker Compose, `platform/` network)**
+- **Demo data platform (Docker Compose, `demo/platform/`, overlay `demo/docker-compose.yml`)**
   - `source-api`: mock upstream orders/customers API with controllable fault modes.
   - `fake-gcs-server` + `toxiproxy`: local object-storage landing zone and network fault simulation (GCP-like, not real GCP).
   - `postgres`: warehouse (`raw`, `staging`, `marts`, `ops` schemas).
@@ -24,7 +24,7 @@ This is a read-only Incident Intelligence **advisor** for a demo data platform. 
 - **Read-only enforcement boundary**
   - `gateway` (`services/gateway/`): fail-closed allowlist of read operations plus `/llm/complete` for optional LLM providers (`mock`, `openai`, `gemini`, `ollama`, `anthropic`). Holds all platform/LLM credentials.
   - `warehouse-reader` (`services/warehouse_reader/`): read-only Postgres role, allowlisted parameterized templates, identifier validation, `BEGIN READ ONLY`, statement timeout, row limit, PII/secret masking.
-  - `platform/pipeline_repo` mounted read-only for code-diff evidence; seeded with realistic commits by `scripts/init_pipeline_repo.sh`.
+  - `demo/platform/pipeline_repo` mounted read-only for code-diff evidence; seeded with realistic commits by `demo/scripts/init_pipeline_repo.sh`.
 
 ### Network isolation
 
@@ -46,11 +46,11 @@ Soft-severity resolution notices trigger a final classification so transient bli
 
 Generic operational reset markers in the change log (`change_type: reset`) define the start of the current baseline. Checks and triage clip their look-back to that boundary (capped by each check's configured window) so stale changes, commits, logs, or failed runs from earlier scenarios cannot contaminate a new investigation. No scenario names or incident-specific rules are encoded in investigator code.
 
-Triage walks the dependency/lineage graph in `config/topology.yaml` from symptom labels, computes neighbourhood and blast radius, and collects a time-bounded snapshot via gateway: alerts, log samples, Airflow runs, schema columns, freshness/stats, and change-log items.
+Triage walks the dependency/lineage graph in `demo/config/topology.yaml` for the demo (blank example `config/topology.yaml` for a product install) from symptom labels, computes neighbourhood and blast radius, and collects a time-bounded snapshot via gateway: alerts, log samples, Airflow runs, schema columns, freshness/stats, and change-log items.
 
 ### Hypothesise
 
-The LLM system prompt includes the admin-authored architecture description (`config/architecture.md`, path via `ARCHITECTURE_PATH`): services, connections, code/log locations, conventions and protected areas, plus relevant admin-authored docs from `ADMIN_DOCS_DIR` when configured. At startup, `investigator/startup_validation.py` validates all `config/*.yaml` with Pydantic schemas and cross-checks them against the architecture description (services, datasets, dependencies, code repository path, prompt files), failing fast with a clear list of mismatches. The user prompt carries redacted, compact JSON context plus delimited `<untrusted_data>` blocks for logs, changes, and retrieved knowledge. Knowledge is markdown runbooks and human-reviewed past incidents (`knowledge/`) retrieved by BM25 filtered to the graph neighbourhood (`investigator/knowledge/bm25.py`); retrieval is audit-logged as **context, not evidence**. The LLM proposes 3–6 structured hypotheses (component, failure domain, mechanism, causal chain, disconfirming check, typed checks), Pydantic-validated against the versioned prompt. Invalid output or `LLM_PROVIDER=mock` falls back to a labelled config-driven deterministic proposer. Every LLM call is audited with provider, model, prompt version/hash, sampling, timestamps, and status.
+The LLM system prompt includes the admin-authored architecture description (`config/architecture.md` for a product install, `demo/config/architecture.md` for the demo; path via `ARCHITECTURE_PATH`): services, connections, code/log locations, conventions and protected areas, plus relevant admin-authored docs from `ADMIN_DOCS_DIR` when configured. At startup, `investigator/startup_validation.py` validates all `config/*.yaml` with Pydantic schemas and cross-checks them against the architecture description (services, datasets, dependencies, code repository path, prompt files), failing fast with a clear list of mismatches. The user prompt carries redacted, compact JSON context plus delimited `<untrusted_data>` blocks for logs, changes, and retrieved knowledge. Knowledge is markdown runbooks and human-reviewed past incidents (`knowledge/` for an install, `demo/knowledge/` for the demo) retrieved by BM25 filtered to the graph neighbourhood (`investigator/knowledge/bm25.py`); retrieval is audit-logged as **context, not evidence**. The LLM proposes 3–6 structured hypotheses (component, failure domain, mechanism, causal chain, disconfirming check, typed checks), Pydantic-validated against the versioned prompt. Invalid output or `LLM_PROVIDER=mock` falls back to a labelled config-driven deterministic proposer. Every LLM call is audited with provider, model, prompt version/hash, sampling, timestamps, and status.
 
 ### Test
 
@@ -80,7 +80,7 @@ Independent source buckets: `metrics`, `logs`, `changes`, `data`, `topology`, `t
 - confidence capped at `0.50` when fewer than 2 independent sources support the top hypothesis;
 - `INCONCLUSIVE` when `UNKNOWN` wins, top score `< 0.55`, margin over `UNKNOWN` `< 0.10`, or confidence `< 0.45`.
 
-Reports label the value **"uncalibrated evidence score"** until calibrated on benchmark runs. See `docs/REASONING_TRACE.md` and `docs/examples/` for annotated real traces (diagnosed, false alarm, inconclusive).
+Reports label the value **"uncalibrated evidence score"** until calibrated on benchmark runs. See `demo/docs/REASONING_TRACE.md` and `demo/docs/examples/` for annotated real traces (diagnosed, false alarm, inconclusive).
 
 ## 4. Safety, audit, and observability of the agent
 

@@ -4,7 +4,7 @@
 set -euo pipefail
 
 ROOT=${ROOT:-/workspace}
-REPO=${REPO:-${ROOT}/platform/pipeline_repo}
+REPO=${REPO:-${ROOT}/demo/platform/pipeline_repo}
 
 if [ -d "${REPO}/.git" ]; then
   echo "pipeline repo already initialized"
@@ -12,10 +12,10 @@ if [ -d "${REPO}/.git" ]; then
 fi
 
 mkdir -p "${REPO}/dags" "${REPO}/dbt/models/staging" "${REPO}/dbt/models/marts" "${REPO}/docs" "${REPO}/config"
-cp "${ROOT}/platform/airflow/dags/daily_pipeline.py" "${REPO}/dags/daily_pipeline.py"
-cp "${ROOT}/platform/dbt/dbt_project.yml" "${REPO}/dbt/dbt_project.yml"
-cp "${ROOT}/platform/dbt/models/staging/"*.sql "${REPO}/dbt/models/staging/"
-cp "${ROOT}/platform/dbt/models/marts/"*.sql "${REPO}/dbt/models/marts/"
+cp "${ROOT}/demo/platform/airflow/dags/daily_pipeline.py" "${REPO}/dags/daily_pipeline.py"
+cp "${ROOT}/demo/platform/dbt/dbt_project.yml" "${REPO}/dbt/dbt_project.yml"
+cp "${ROOT}/demo/platform/dbt/models/staging/"*.sql "${REPO}/dbt/models/staging/"
+cp "${ROOT}/demo/platform/dbt/models/marts/"*.sql "${REPO}/dbt/models/marts/"
 
 cd "${REPO}"
 git config --global --add safe.directory "${REPO}"
