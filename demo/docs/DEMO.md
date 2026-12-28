@@ -1,6 +1,6 @@
 # Demo Script (Live — alert to approval gate)
 
-One repeatable failure scenario (`dbt_sql_error`) demonstrates the full Level 2 incident-agent flow: alert → detection and diagnosis → evidence-backed remediation recommendation → exportable approval package → **STOP at `Awaiting human approval`**, with proof that nothing in the target system changed.
+One repeatable failure scenario (`dbt_sql_error`) demonstrates the full incident-agent flow: alert → detection and diagnosis → evidence-backed remediation recommendation → exportable approval package → **STOP at `Awaiting human approval`**, with proof that nothing in the target system changed.
 
 ## 0. Start
 

@@ -1,6 +1,6 @@
-# Incident Intelligence (Level 2 incident agent)
+# Incident Intelligence (incident agent for data pipelines)
 
-A read-only, agentic **Level 2 incident agent for data pipelines**. It detects and diagnoses incidents using a dependency/lineage graph, tests falsifiable hypotheses with real tool calls, and produces an evidence-backed diagnosis report with a deterministic confidence score; it then builds a remediation recommendation (or further-investigation steps) and an exportable approval package, stopping at the human approval gate.
+A read-only, agentic **incident agent for data pipelines**. It detects and diagnoses incidents using a dependency/lineage graph, tests falsifiable hypotheses with real tool calls, and produces an evidence-backed diagnosis report with a deterministic confidence score; it then builds a remediation recommendation (or further-investigation steps) and an exportable approval package, stopping at the human approval gate.
 
 It is currently demonstrated on a simulated Airflow and dbt data platform (`demo/`). The product core is stack-agnostic in principle but is not claimed to work on any stack without installation-specific config (`config/topology.yaml`, `config/architecture.md`, prompts) and connector wiring supplied by the operator.
 
@@ -51,7 +51,7 @@ flowchart LR
   INV --> REP[Reports + Reasoning Traces]
 ```
 
-## How it works (Level 2 pipeline)
+## How it works (incident-agent pipeline)
 
 Plain Python state machine:
 

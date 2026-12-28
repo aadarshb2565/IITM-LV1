@@ -1,4 +1,4 @@
-# Design (Level 2 incident agent — Observe → Detect → Diagnose → Recommend → Approval gate)
+# Design (incident agent — Observe → Detect → Diagnose → Recommend → Approval gate)
 
 ## 1. Scope and architecture
 

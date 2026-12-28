@@ -1,7 +1,7 @@
-# Runbook — running the Level 2 incident agent and demo
+# Runbook — running the incident agent and demo
 
 This is the single operator walkthrough for Incident Intelligence, a read-only
-**Level 2 incident agent for data pipelines**. It detects and diagnoses incidents
+**Incident agent for data pipelines**. It detects and diagnoses incidents
 using a dependency/lineage graph, tests falsifiable hypotheses with real read-only
 tool calls, and produces an evidence-backed diagnosis report plus a remediation
 recommendation — always stopping at **Awaiting human approval**. It never applies

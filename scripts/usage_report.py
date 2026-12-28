@@ -60,7 +60,7 @@ def main() -> None:
     output_tokens = sum(int(m.get("output_tokens") or 0) for m in llm_calls)
     ts_values = [str(r["ts"]) for r in audit_rows if r["ts"]]
     report = {
-        "declaration": "Incident Intelligence (Level 2 incident agent) — usage declaration",
+        "declaration": "Incident Intelligence (incident agent for data pipelines) — usage declaration",
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "source": "investigator SQLite audit_log (read-only mount)",
         "audit_window": {"first_event": min(ts_values) if ts_values else None, "last_event": max(ts_values) if ts_values else None},

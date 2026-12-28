@@ -1,4 +1,4 @@
-# Reasoning Traces (Level 2 incident agent)
+# Reasoning Traces (incident agent)
 
 Every investigation writes a machine-readable reasoning trace alongside the diagnosis report:
 

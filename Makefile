@@ -56,7 +56,7 @@ inject: setup ## Inject a fault: make inject SCENARIO=<name>
 demo: setup ## One-command demo: start, wait for healthy baseline, inject sample fault, run investigator
 	./demo/scripts/demo.sh
 
-demo-level2: setup ## Repeatable Level 2 incident-agent demo ending at the human approval gate
+demo-level2: setup ## Repeatable incident-agent demo ending at the human approval gate
 	./demo/scripts/demo_level2.sh
 
 lint: ## Run lint/type checks in Docker
