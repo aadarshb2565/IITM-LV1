@@ -43,7 +43,10 @@ services:
       GATEWAY_TOKEN: ${GATEWAY_TOKEN:-gateway-local-token}
       PIPELINE_REPO: /opt/pipeline_repo
     volumes:
-      - ./demo/config:/config:ro
+      # Product core mounts ./config:/config:ro (all shared config). Override only
+      # the two demo-specific files; domains/llm/scoring come from product config/.
+      - ./demo/config/architecture.md:/config/architecture.md:ro
+      - ./demo/config/topology.yaml:/config/topology.yaml:ro
       - ./demo/knowledge:/knowledge:ro
       - ./demo/platform/pipeline_repo:/opt/pipeline_repo:ro
     depends_on:
