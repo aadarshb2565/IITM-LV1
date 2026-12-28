@@ -14,6 +14,7 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 TARGET_URL = os.environ.get("ALERT_TARGET_URL", "http://investigator:8088/webhook/alertmanager")
+WEBHOOK_TOKEN = os.environ.get("WEBHOOK_TOKEN", "")
 PORT = int(os.environ.get("ALERT_RELAY_PORT", "8094"))
 MAX_BODY_BYTES = int(os.environ.get("ALERT_RELAY_MAX_BODY", str(1024 * 1024)))
 TIMEOUT_SECONDS = float(os.environ.get("ALERT_RELAY_TIMEOUT", "10"))
@@ -55,7 +56,7 @@ def make_handler(target_url: str = TARGET_URL) -> type[BaseHTTPRequestHandler]:
             req = urllib.request.Request(
                 target_url,
                 data=body,
-                headers={"Content-Type": "application/json"},
+                headers={"Content-Type": "application/json", **({"Authorization": f"Bearer {WEBHOOK_TOKEN}"} if WEBHOOK_TOKEN else {})},
                 method="POST",
             )
             try:

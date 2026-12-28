@@ -16,6 +16,8 @@ def _env(name: str, default: str = "") -> str:
 class Settings:
     gateway_url: str = _env("GATEWAY_URL", "http://gateway:8090")
     gateway_token: str = _env("GATEWAY_TOKEN", "")
+    api_auth_token: str = _env("API_AUTH_TOKEN", "")
+    webhook_token: str = _env("WEBHOOK_TOKEN", "")
     llm_provider: str = _env("LLM_PROVIDER", "mock")
     llm_model: str = _env("LLM_MODEL", "mock-deterministic")
     llm_temperature: float = float(_env("LLM_TEMPERATURE", "0"))

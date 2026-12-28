@@ -41,6 +41,8 @@ services:
   investigator:
     environment:
       GATEWAY_TOKEN: ${GATEWAY_TOKEN:-gateway-local-token}
+      API_AUTH_TOKEN: ${API_AUTH_TOKEN:-}
+      WEBHOOK_TOKEN: ${WEBHOOK_TOKEN:-}
       PIPELINE_REPO: /opt/pipeline_repo
     volumes:
       # Product core mounts ./config:/config:ro (all shared config). Override only

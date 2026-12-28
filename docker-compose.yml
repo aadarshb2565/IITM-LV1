@@ -80,6 +80,8 @@ services:
       <<: *common-env
       GATEWAY_URL: http://gateway:8090
       GATEWAY_TOKEN: ${GATEWAY_TOKEN:-}
+      API_AUTH_TOKEN: ${API_AUTH_TOKEN:-}
+      WEBHOOK_TOKEN: ${WEBHOOK_TOKEN:-}
       LLM_PROVIDER: ${LLM_PROVIDER:-mock}
       LLM_MODEL: ${LLM_MODEL:-mock-deterministic}
       LLM_TEMPERATURE: ${LLM_TEMPERATURE:-0}
@@ -123,6 +125,7 @@ services:
       <<: *common-env
       ALERT_TARGET_URL: http://investigator:8088/webhook/alertmanager
       ALERT_RELAY_PORT: "8094"
+      WEBHOOK_TOKEN: ${WEBHOOK_TOKEN:-}
     volumes:
       - ./scripts/alert_relay.py:/alert_relay.py:ro
     healthcheck:

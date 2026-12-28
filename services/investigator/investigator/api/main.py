@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import json
+import logging
+import os
 from pathlib import Path
 from typing import Any
 
@@ -10,6 +12,9 @@ from fastapi.staticfiles import StaticFiles
 
 from investigator.config import load_settings
 from investigator.engine.pipeline import InvestigatorEngine
+from investigator.redaction import redact_obj
+
+logger = logging.getLogger("investigator.api")
 
 settings = load_settings()
 engine = InvestigatorEngine(settings)
@@ -18,6 +23,41 @@ app = FastAPI(title="Incident Investigator", version="0.1.0")
 STATIC_DIR = Path(__file__).resolve().parents[1] / "ui" / "static"
 if STATIC_DIR.exists():
     app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+
+
+def _bearer_token(request: Request) -> str | None:
+    auth = request.headers.get("authorization", "")
+    if auth.lower().startswith("bearer "):
+        return auth[7:].strip()
+    return None
+
+
+@app.middleware("http")
+async def auth_middleware(request: Request, call_next):
+    # Healthcheck, static assets, and the UI shell stay open: the shell
+    # renders the login screen client-side and has no secrets of its own.
+    if (
+        request.url.path == "/health"
+        or request.url.path.startswith("/static/")
+        or request.url.path == "/"
+        or request.url.path.startswith("/ui/incidents/")
+    ):
+        return await call_next(request)
+
+    # Webhook endpoint is protected by WEBHOOK_TOKEN.
+    if request.url.path == "/webhook/alertmanager":
+        if not settings.webhook_token or _bearer_token(request) != settings.webhook_token:
+            logger.warning("Webhook rejected: missing or invalid bearer token")
+            return JSONResponse(status_code=401, content={"detail": "unauthorized"})
+        return await call_next(request)
+
+    # All other API/UI endpoints are protected by API_AUTH_TOKEN (when configured).
+    if settings.api_auth_token:
+        token = _bearer_token(request)
+        if not token or token != settings.api_auth_token:
+            return JSONResponse(status_code=401, content={"detail": "unauthorized"})
+
+    return await call_next(request)
 
 
 def _load_json(name: str, incident_id: str) -> Any | None:
@@ -45,8 +85,43 @@ async def health() -> dict[str, str]:
 
 @app.post("/webhook/alertmanager")
 async def alertmanager_webhook(request: Request) -> dict[str, Any]:
-    payload = await request.json()
-    return await engine.handle_alertmanager(payload)
+    # Enforce a size limit on the inbound webhook payload.
+    body = await request.body()
+    max_bytes = int(os.environ.get("WEBHOOK_MAX_BODY_BYTES", str(1024 * 1024)))
+    if len(body) > max_bytes:
+        logger.warning("Webhook rejected: payload too large (%d bytes)", len(body))
+        raise HTTPException(status_code=413, detail="payload too large")
+    try:
+        payload = json.loads(body.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as err:
+        logger.warning("Webhook rejected: invalid JSON")
+        raise HTTPException(status_code=400, detail="invalid json") from err
+    # Mask secrets/PII before anything is stored.
+    payload = redact_obj(payload)
+    alerts = _normalize_alerts(payload)
+    return await engine.handle_alertmanager({"alerts": alerts})
+
+
+def _normalize_alerts(payload: dict[str, Any]) -> list[dict[str, Any]]:
+    """Accept Alertmanager schema or a minimal generic alert schema.
+
+    Alertmanager: {"alerts": [{"labels": {...}, "annotations": {...}, "status": "firing", ...}]}
+    Generic:      {"alertname": "...", "status": "firing", "labels": {...}, "annotations": {...}}
+    """
+    if not isinstance(payload, dict):
+        raise HTTPException(status_code=400, detail="invalid payload: expected a JSON object")
+
+    if "alerts" in payload:
+        alerts = payload["alerts"]
+        if not isinstance(alerts, list):
+            raise HTTPException(status_code=400, detail="invalid payload: alerts must be a list")
+        return alerts
+
+    # Minimal generic alert schema: a single alert object.
+    if "alertname" in payload:
+        return [payload]
+
+    raise HTTPException(status_code=400, detail="invalid payload: missing alerts or alertname")
 
 
 @app.get("/incidents")
