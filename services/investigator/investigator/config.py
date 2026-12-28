@@ -29,6 +29,8 @@ class Settings:
     reports_dir: Path = Path(_env("REPORTS_DIR", "/reports/out"))
     pipeline_repo: Path = Path(_env("PIPELINE_REPO", "/opt/pipeline_repo"))
     topology_path: Path = Path(_env("TOPOLOGY_PATH", "/config/topology.yaml"))
+    architecture_path: Path = Path(_env("ARCHITECTURE_PATH", "/config/architecture.md"))
+    admin_docs_dir: Path | None = Path(_env("ADMIN_DOCS_DIR")) if _env("ADMIN_DOCS_DIR") else None
     log_level: str = _env("LOG_LEVEL", "INFO")
 
 

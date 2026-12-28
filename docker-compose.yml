@@ -448,6 +448,8 @@ services:
       REPORTS_DIR: /reports/out
       PIPELINE_REPO: /opt/pipeline_repo
       TOPOLOGY_PATH: /config/topology.yaml
+      ARCHITECTURE_PATH: /config/architecture.md
+      ADMIN_DOCS_DIR: ${ADMIN_DOCS_DIR:-}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
     volumes:
       - investigator_data:/data

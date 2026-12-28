@@ -9,7 +9,7 @@ from typing import Any
 
 from investigator.checks.base import CheckContext
 from investigator.checks.registry import CheckRegistry
-from investigator.config import Settings, load_yaml
+from investigator.config import Settings
 from investigator.connectors.gateway_client import GatewayClient
 from investigator.engine.remediation import build_remediation
 from investigator.engine.scoring import score_hypotheses
@@ -38,19 +38,25 @@ from investigator.models import (
     Verdict,
 )
 from investigator.redaction import delimit_untrusted, redact_obj
+from investigator.startup_validation import select_relevant_docs, validate_startup_config
 from investigator.storage.db import IncidentStore
 
 
 class InvestigatorEngine:
     def __init__(self, settings: Settings):
         self.settings = settings
+        validated = validate_startup_config(settings)
+        self.architecture = validated.architecture.text
         self.store = IncidentStore(settings.investigator_db)
         self.registry = CheckRegistry()
-        self.topology = TopologyGraph.from_config(load_yaml(settings.topology_path))
-        self.scoring_cfg = load_yaml(settings.config_dir / "scoring.yaml")
-        self.domains_cfg = load_yaml(settings.config_dir / "domains.yaml")
-        self.llm_cfg = load_yaml(settings.config_dir / "llm.yaml")
+        self.topology = TopologyGraph.from_config(validated.topology)
+        self.scoring_cfg = validated.scoring
+        self.domains_cfg = validated.domains
+        self.llm_cfg = validated.llm
         self._lock = asyncio.Lock()
+
+    def _admin_docs(self, terms: list[str]) -> str:
+        return select_relevant_docs(self.settings.admin_docs_dir, terms)
 
     async def init(self) -> None:
         await self.store.init()
@@ -502,8 +508,12 @@ class InvestigatorEngine:
     async def _propose(self, inc: Incident, detection: DetectionResult, snapshot: dict[str, Any], run: IncidentRun) -> list[Hypothesis]:
         provider_name = self.settings.llm_provider
         provider = get_provider(provider_name, self.settings.llm_model, self.settings.anthropic_api_key)
+        admin_docs = self._admin_docs(
+            [inc.title, inc.symptom_summary] + [str(v) for a in inc.alerts for v in a.labels.values()]
+        )
         client = LLMClient(provider, str(self.settings.prompts_dir), self.llm_cfg.get("prompt_versions", {}),
-                           max_tokens=self.settings.llm_max_tokens, temperature=self.settings.llm_temperature)
+                           max_tokens=self.settings.llm_max_tokens, temperature=self.settings.llm_temperature,
+                           architecture=self.architecture, admin_docs=admin_docs)
         kn_hits = retrieve_for_snapshot(
             self.settings.knowledge_dir,
             f"{inc.symptom_summary} {' '.join(' '.join(x.get('samples', [])) for x in snapshot.get('log_samples', []))}"[:2000],
@@ -528,7 +538,8 @@ class InvestigatorEngine:
                                                status="error", error=f"{type(e).__name__}: {e}"))
             mock_provider = get_provider("mock", "mock-fallback")
             mock_client = LLMClient(mock_provider, str(self.settings.prompts_dir), self.llm_cfg.get("prompt_versions", {}),
-                                    max_tokens=self.settings.llm_max_tokens, temperature=0.0)
+                                    max_tokens=self.settings.llm_max_tokens, temperature=0.0,
+                                    architecture=self.architecture, admin_docs=admin_docs)
             hypotheses, rec2, _ = await mock_client.propose(context=context)
             rec2.purpose = "propose_hypotheses_fallback"
             run.llm_calls.append(rec2)
@@ -645,7 +656,12 @@ class InvestigatorEngine:
 
     async def _refine(self, hypotheses: list[Hypothesis], results_by_h: dict[str, list], evidence: list[EvidenceItem], snapshot: dict[str, Any], run: IncidentRun) -> list[Hypothesis]:
         provider = get_provider(self.settings.llm_provider, self.settings.llm_model, self.settings.anthropic_api_key)
-        client = LLMClient(provider, str(self.settings.prompts_dir), self.llm_cfg.get("prompt_versions", {}), max_tokens=self.settings.llm_max_tokens, temperature=self.settings.llm_temperature)
+        admin_docs = self._admin_docs(
+            [h.component for h in hypotheses] + [e.summary for e in evidence[-10:]]
+        )
+        client = LLMClient(provider, str(self.settings.prompts_dir), self.llm_cfg.get("prompt_versions", {}),
+                           max_tokens=self.settings.llm_max_tokens, temperature=self.settings.llm_temperature,
+                           architecture=self.architecture, admin_docs=admin_docs)
         context = json.dumps({
             "hypotheses": [h.model_dump() for h in hypotheses],
             "results": {k: [r.model_dump() for r in v] for k, v in results_by_h.items()},
