@@ -114,6 +114,8 @@ def orders(since: str | None = None, limit: int = Query(500, ge=1, le=5000)) -> 
         time.sleep(min(st["latency_ms"], 5000) / 1000.0)
     if st["mode"] == "http_500" or (st["error_rate"] > 0 and random.random() < st["error_rate"]):
         raise HTTPException(status_code=500, detail="simulated upstream failure")
+    if st["mode"] == "auth_401":
+        raise HTTPException(status_code=401, detail="source API credential expired or invalid")
     q = "SELECT * FROM orders"
     args: list[Any] = []
     if since:

@@ -62,7 +62,7 @@ Plain Python state machine:
 5. **Test** – code runs typed read-only checks. Each returns `SUPPORTS`/`REFUTES`/`UNAVAILABLE` with query, time range, value, and evidence ID.
 6. **Refine** – bounded LLM refinement (additional checks/rejections) within configured limits.
 7. **Diagnose** – deterministic scoring + timeline + causal chain + report, or explicit `INCONCLUSIVE` with missing evidence.
-8. **Recommend** – when diagnosis is supported by cited evidence and an exact diff is available, propose the concrete reversal/patch with risks, impact (affected pipelines/models/downstream users and the effect of doing nothing), before/after validation, and rollback/irreversibility notes. If diagnosis is inconclusive or the exact change is not evidenced, recommend further investigation instead of a fix.
+8. **Recommend** – when diagnosis is supported by cited evidence and an exact fix is available, propose a concrete fix. The LLM (versioned prompt `prompts/propose_fix_v1.txt`) recommends one of four change types: `code_revert` (reverse a correlated commit's diff), `config_change` (a declared config/credential location, never a protected area), `manual_step` (numbered human instructions, no automated patch, flagged when it touches a protected area such as credential rotation), or `investigation` (no fix, further read-only steps only). Every proposal is strictly validated before reaching the report — targets must be declared in `config/topology.yaml`/`config/architecture.md`, cited evidence must exist, diffs must be valid unified diffs, and diffs may never touch protected areas. Invalid proposals or failed calls fall back to the deterministic revert builder with the fallback disclosed. The change is packaged with risks, impact (affected pipelines/models/downstream users, effect of doing nothing), before/after validation, success criteria, and rollback/irreversibility notes. If diagnosis is inconclusive or the exact change is not evidenced, recommend further investigation instead of a fix.
 9. **Approval package → STOP** – assemble an exportable package (Markdown + JSON) with approval status `Awaiting human approval`. The workflow ends here; no approval-accepting execution path exists.
 
 ## Confidence
@@ -134,7 +134,7 @@ List available scenarios:
 docker compose -f docker-compose.yml -f demo/docker-compose.yml --profile tools run --rm injector python -m injector.cli list
 ```
 
-Injector scenarios cover pipeline failure/staleness, schema/contract drift, SQL/dbt error, source API outage, bad source data, `warehouse_lock` (not included in the 10 evaluated scenarios in `demo/evaluation/scenarios.yaml`), storage unavailability (local GCP-like simulation), two false alarms, one red-herring case, and one ambiguous `INCONCLUSIVE` case.
+Injector scenarios cover pipeline failure/staleness, schema/contract drift, SQL/dbt error, source API outage, source-API credential expiry (fix: manual credential rotation, not a revert), bad source data, `warehouse_lock` (not included in the evaluated scenarios in `demo/evaluation/scenarios.yaml`), storage unavailability (local GCP-like simulation), two false alarms, one red-herring case, and one ambiguous `INCONCLUSIVE` case.
 
 ### Resource footprint
 

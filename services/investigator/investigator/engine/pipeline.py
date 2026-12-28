@@ -12,6 +12,12 @@ from investigator.checks.base import CheckContext
 from investigator.checks.registry import CheckRegistry
 from investigator.config import Settings
 from investigator.connectors.gateway_client import GatewayClient
+from investigator.engine.fix_validation import (
+    cited_evidence_ids,
+    declared_targets_from_topology,
+    protected_areas_from_architecture,
+    validate_fix_proposal,
+)
 from investigator.engine.remediation import build_remediation
 from investigator.engine.scoring import score_hypotheses
 from investigator.engine.topology import TopologyGraph
@@ -28,6 +34,7 @@ from investigator.models import (
     DiagnosisStatus,
     EvidenceItem,
     FailureDomain,
+    FixProposal,
     Hypothesis,
     Incident,
     IncidentRun,
@@ -214,7 +221,7 @@ class InvestigatorEngine:
             run.decision_trace.append({"step": "detect", "result": detection.model_dump()})
 
             if detection.verdict == Verdict.FALSE_ALARM:
-                report = self._build_report(inc, run, detection, [], {}, evidence, inconclusive=False, status=DiagnosisStatus.DIAGNOSED,
+                report = await self._build_report(inc, run, detection, [], {}, evidence, inconclusive=False, status=DiagnosisStatus.DIAGNOSED,
                                             missing=["No persistent fault signature; alert may be transient/noise."])
                 report.confidence = max(0.5, detection.confidence)
                 report.confidence_explanation = "False alarm classification based on available signals; not a root-cause diagnosis."
@@ -247,7 +254,7 @@ class InvestigatorEngine:
                     results_by_h.setdefault(h.hypothesis_id, [])
 
             ranked, score_expl = score_hypotheses(hypotheses, results_by_h, self.scoring_cfg)
-            report = self._build_report(inc, run, detection, ranked, score_expl, evidence, inconclusive=bool(score_expl.get("inconclusive")),
+            report = await self._build_report(inc, run, detection, ranked, score_expl, evidence, inconclusive=bool(score_expl.get("inconclusive")),
                                         status=DiagnosisStatus.INCONCLUSIVE if score_expl.get("inconclusive") else DiagnosisStatus.DIAGNOSED,
                                         missing=self._missing_evidence(ranked, results_by_h))
             await self._finalize(inc, run, report)
@@ -719,6 +726,104 @@ class InvestigatorEngine:
         run.decision_trace.append({"step": "refine", "missing_evidence": parsed.missing_evidence, "rejected": [r.model_dump() for r in parsed.reject], "added_checks": len(parsed.add_checks), "added_hypotheses": len(parsed.add_hypotheses)})
         return hypotheses
 
+    def _should_propose_fix(self, report: DiagnosisReport) -> bool:
+        """Only propose a fix for a strong, real diagnosis with cited evidence."""
+        if report.status != DiagnosisStatus.DIAGNOSED or report.verdict != Verdict.REAL:
+            return False
+        top = next((h for h in report.hypotheses if h.hypothesis_id == report.top_hypothesis_id), None)
+        if not top or top.hypothesis_id == "H_UNKNOWN":
+            return False
+        if report.confidence < 0.45:
+            return False
+        return bool(cited_evidence_ids(report))
+
+    async def _propose_fix(self, report: DiagnosisReport, run: IncidentRun) -> FixProposal | None:
+        """Ask the LLM for a fix, with one retry, then validate strictly.
+
+        Returns a validated FixProposal, or None (falling back to the
+        deterministic revert builder) on any failure or invalidity.
+        """
+        top = next((h for h in report.hypotheses if h.hypothesis_id == report.top_hypothesis_id), None)
+        if not top:
+            return None
+        max_llm_calls = int(self.scoring_cfg.get("limits", {}).get("max_llm_calls", 8))
+        if len(run.llm_calls) >= max_llm_calls:
+            run.llm_fallback = True
+            run.llm_fallback_reason = "LLM call limit reached before fix proposal"
+            logger.warning("AI fix proposal skipped: %s", run.llm_fallback_reason)
+            return None
+
+        provider = get_provider(self.settings.llm_provider, self.settings.llm_model, self.settings.anthropic_api_key)
+        admin_docs = self._admin_docs(
+            [top.component, top.mechanism] + [e.summary for e in report.evidence[-10:]]
+        )
+        client = LLMClient(provider, str(self.settings.prompts_dir), self.llm_cfg.get("prompt_versions", {}),
+                           max_tokens=self.settings.llm_max_tokens, temperature=self.settings.llm_temperature,
+                           architecture=self.architecture, admin_docs=admin_docs)
+        context = self._fix_llm_context(report, top)
+        declared = declared_targets_from_topology(self.topology)
+        protected = protected_areas_from_architecture(self.architecture)
+        report_evidence_ids = {e.evidence_id for e in report.evidence}
+
+        last_error = ""
+        for attempt in range(1, 3):
+            try:
+                proposal, rec, _raw = await client.propose_fix(context=context)
+                run.llm_calls.append(rec)
+                await self.store.append_audit(ts=rec.timestamp.isoformat(), kind="llm_call",
+                                              incident_id=run.incident_id, run_id=run.run_id, payload=rec.model_dump())
+                problems = validate_fix_proposal(
+                    proposal,
+                    report_evidence_ids=report_evidence_ids,
+                    declared_targets=declared,
+                    protected_areas=protected,
+                )
+                if not problems:
+                    return proposal
+                last_error = "invalid proposal: " + "; ".join(problems)
+            except Exception as e:
+                last_error = f"{type(e).__name__}: {e}"
+            logger.warning("AI fix proposal attempt=%d/2 failed: %s", attempt, last_error)
+            if attempt == 2:
+                break
+
+        reason = redact_text(last_error)[:300] if last_error else "fix proposal invalid"
+        run.llm_fallback = True
+        run.llm_fallback_reason = reason
+        logger.warning("AI fix proposal failed; using deterministic revert builder: %s", reason)
+        run.llm_calls.append(LLMCallRecord(call_id=f"llm_fix_err_{uuid.uuid4().hex[:8]}", purpose="propose_fix",
+                                           provider=provider.name, model=self.settings.llm_model,
+                                           prompt_version=self.llm_cfg.get("prompt_versions", {}).get("propose_fix", "v1"),
+                                           prompt_hash="error", temperature=self.settings.llm_temperature,
+                                           max_tokens=self.settings.llm_max_tokens, status="error", error=reason))
+        await self.store.append_audit(ts=datetime.now(UTC).isoformat(), kind="llm_call",
+                                      incident_id=run.incident_id, run_id=run.run_id,
+                                      payload={"purpose": "propose_fix", "status": "error", "error": reason})
+        return None
+
+    def _fix_llm_context(self, report: DiagnosisReport, top: Hypothesis) -> str:
+        causal = [{"cause": link.cause, "effect": link.effect, "mechanism": link.mechanism, "evidence_ids": link.evidence_ids}
+                  for link in report.causal_chain]
+        return json.dumps({
+            "incident": {"incident_id": report.incident_id, "title": report.title, "symptom_summary": report.symptom_summary},
+            "top_hypothesis": {
+                "hypothesis_id": top.hypothesis_id,
+                "component": top.component,
+                "failure_domain": top.failure_domain.value,
+                "mechanism": top.mechanism,
+                "causal_chain": top.causal_chain,
+                "disconfirming_check": top.disconfirming_check,
+                "checks": [c.model_dump() for c in top.checks],
+                "evidence_ids": top.evidence_ids,
+            },
+            "causal_chain": causal,
+            "evidence": [{"evidence_id": e.evidence_id, "kind": e.kind, "summary": e.summary} for e in report.evidence],
+            "allowed_change_types": ["code_revert", "config_change", "manual_step", "investigation"],
+            "topology_nodes": self.topology.nodes()[:60],
+            "declared_services": list(self.topology.services.keys()),
+            "declared_datasets": list(self.topology.datasets.keys()),
+        }, default=str)[:12000]
+
     def _missing_evidence(self, ranked: list[Hypothesis], results_by_h: dict[str, list]) -> list[str]:
         missing = []
         top = ranked[0] if ranked else None
@@ -745,7 +850,7 @@ class InvestigatorEngine:
                 out.append(m)
         return out[:15]
 
-    def _build_report(self, inc: Incident, run: IncidentRun, detection: DetectionResult, ranked: list[Hypothesis], score_expl: dict[str, Any],
+    async def _build_report(self, inc: Incident, run: IncidentRun, detection: DetectionResult, ranked: list[Hypothesis], score_expl: dict[str, Any],
                       evidence: list[EvidenceItem], *, inconclusive: bool, status: DiagnosisStatus, missing: list[str]) -> DiagnosisReport:
         top = ranked[0] if ranked else None
         # On abstention, explicitly promote the fixed-score UNKNOWN hypothesis to top
@@ -825,7 +930,8 @@ class InvestigatorEngine:
                 "completed_at": (run.completed_at.isoformat() if run.completed_at else None),
             },
         )
-        remediation, approval = build_remediation(report, self.topology)
+        llm_proposal = await self._propose_fix(report, run) if self._should_propose_fix(report) else None
+        remediation, approval = build_remediation(report, self.topology, llm_proposal=llm_proposal)
         report.remediation = remediation
         report.approval_package = approval
         return report

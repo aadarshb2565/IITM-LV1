@@ -6,7 +6,7 @@ from typing import Any
 from pydantic import BaseModel
 
 from investigator.llm.provider import LLMProvider, extract_json, prompt_hash
-from investigator.models import CheckSpec, FailureDomain, Hypothesis, LLMCallRecord
+from investigator.models import CheckSpec, FailureDomain, FixProposal, Hypothesis, LLMCallRecord
 
 
 class HypothesisOut(BaseModel):
@@ -96,6 +96,11 @@ class LLMClient:
         user = context
         parsed, rec, raw = await self._call_structured(purpose=purpose, system=system, user=user, version=version, schema=RefineResponse, adapt=lambda x: x)
         return parsed, rec, raw
+
+    async def propose_fix(self, *, context: str, purpose: str = "propose_fix") -> tuple[FixProposal, LLMCallRecord, dict[str, Any]]:
+        system, version = self._system_prompt("propose_fix")
+        user = context
+        return await self._call_structured(purpose=purpose, system=system, user=user, version=version, schema=FixProposal, adapt=lambda x: x)
 
     async def summarize(self, *, context: str, purpose: str = "summarize_report") -> tuple[SummarizeResponse, LLMCallRecord, dict[str, Any]]:
         system, version = self._system_prompt("summarize_report")

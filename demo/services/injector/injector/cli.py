@@ -332,12 +332,28 @@ def inject_inconclusive() -> None:
     print("Injected ambiguous freshness delay with no supporting causal evidence (inconclusive candidate).")
 
 
+def inject_source_api_credential() -> None:
+    # Expired source-API credential: source API returns 401, ingestion breaks, but there is
+    # no recent code/commit change to revert. The correct fix is a manual credential rotation
+    # (human-only, protected area), not a code revert.
+    requests.post(f"{SOURCE_API_URL}/control/mode", json={"mode": "auth_401"}, timeout=10).raise_for_status()
+    _post_change("source_api", "config", "Source API credential expired; ingestion returns 401", {
+        "component": "source_api",
+        "mode": "auth_401",
+        "fix": "manual credential rotation (human-only, protected area)",
+    })
+    _airflow_pause("daily_pipeline", False)
+    _trigger_dag()
+    print("Injected expired source-API credential (auth 401); fix is manual credential rotation, not a revert.")
+
+
 SCENARIOS = {
     "reset": reset,
     "schema_drift": inject_schema_drift,
     "source_outage": inject_source_outage,
     "bad_data": inject_bad_data,
     "dbt_sql_error": inject_dbt_sql_error,
+    "source_api_credential": inject_source_api_credential,
     "warehouse_lock": inject_warehouse_lock,
     "dag_pause": inject_dag_pause,
     "freshness_staleness": inject_freshness_staleness,

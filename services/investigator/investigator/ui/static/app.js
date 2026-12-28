@@ -448,6 +448,21 @@ function labelValueRows(rows) {
   ));
 }
 
+function changeTypeBadge(change) {
+  const ct = String(change.change_type || 'investigation').toLowerCase();
+  let label = sentence(ct);
+  let kind = 'neutral';
+  if (ct === 'manual_step') { label = 'Human action required'; kind = 'pending'; }
+  else if (ct === 'code_revert') { kind = 'diagnosed'; }
+  else if (ct === 'config_change') { kind = 'medium'; }
+  const badge = el('span', { class: `pill ${kind}`, text: label });
+  if (change.protected) {
+    badge.title = 'Protected area — human-only, never automated';
+    badge.className += ' protected';
+  }
+  return badge;
+}
+
 function renderRecommendation(rec) {
   if (!rec) return sectionBlock('Recommendation', el('p', { class: 'cell-muted', text: 'No recommendation available.' }));
   const change = (rec.proposed_changes || [])[0];
@@ -456,8 +471,14 @@ function renderRecommendation(rec) {
     change ? el('div', { class: 'rec-change' },
       el('div', { class: 'subhead', text: 'Proposed fix' }),
       el('p', { class: 'rec-change-target', text: `${change.summary} Target: ${change.target || 'Unknown.'}` }),
+      el('div', { class: 'change-meta' },
+        el('span', { class: 'change-label', text: 'Type:' }),
+        changeTypeBadge(change),
+        change.protected ? el('span', { class: 'change-label protected-note', text: 'protected area — human only' }) : null,
+        el('span', { class: 'change-label', text: change.diff ? 'has proposed patch' : 'no automated patch' })
+      ),
       change.steps && change.steps.length ? bulletList(change.steps) : null,
-      change.diff ? el('details', { class: 'diff-box' }, el('summary', { text: 'Proposed diff' }), el('pre', { class: 'diff-text', text: change.diff })) : null
+      change.diff ? el('details', { class: 'diff-box' }, el('summary', { text: 'Proposed diff (review required; NOT applied)' }), el('pre', { class: 'diff-text', text: change.diff })) : null
     ) : null,
     sectionSubhead('Risks'),
     bulletList(rec.risks),

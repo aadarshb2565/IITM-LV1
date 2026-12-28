@@ -83,3 +83,12 @@ scenarios:
       inconclusive: true
       domains: []
       component: ""
+  - name: source_api_credential
+    inject: source_api_credential
+    expected_alert: PipelineTaskFailed
+    split: held_out
+    expected:
+      verdict: REAL
+      domains: [authentication_permissions_connectivity, api_failure_rate_limit_or_dependency]
+      component: source_api
+      fix_kind: manual_step

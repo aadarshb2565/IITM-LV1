@@ -24,7 +24,7 @@ REQUIRED_SECTIONS = (
     "Conventions",
     "Protected areas",
 )
-PROMPT_KEYS = ("propose_hypotheses", "refine_hypotheses", "summarize_report")
+PROMPT_KEYS = ("propose_hypotheses", "refine_hypotheses", "summarize_report", "propose_fix")
 HEADING_RE = re.compile(r"^##\s+(.+?)\s*$")
 BULLET_RE = re.compile(r"^\s*[-*]\s+(.+?)\s*$")
 CONNECTION_RE = re.compile(r"^([A-Za-z0-9_.\-]+)\s*->\s*([A-Za-z0-9_.\-]+)\s*:\s*(.+)$")

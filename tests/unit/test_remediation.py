@@ -10,6 +10,8 @@ from investigator.models import (
     DiagnosisReport,
     DiagnosisStatus,
     EvidenceItem,
+    FixProposal,
+    FixProposedChange,
     Hypothesis,
     RemediationKind,
     Severity,
@@ -158,3 +160,106 @@ def test_reversed_patch_applies_cleanly_and_matches_instructions(tmp_path):
     subprocess.run(["git", "apply", "--check", str(patch)], cwd=work, check=True, capture_output=True, text=True)
     subprocess.run(["git", "apply", str(patch)], cwd=work, check=True, capture_output=True, text=True)
     assert (work / target).read_text() == good
+
+
+def test_llm_proposal_manual_step_builds_proposed_fix():
+    from pathlib import Path
+
+    import yaml
+
+    topo = TopologyGraph.from_config(yaml.safe_load(Path("demo/config/topology.yaml").read_text()))
+    proposal = FixProposal(
+        summary="Rotate the expired source API credential (human action).",
+        proposed_changes=[
+            FixProposedChange(
+                change_type="manual_step",
+                target="source_api credential",
+                diff=None,
+                summary="Rotate the source_api credential in the credential store.",
+                steps=[
+                    "Open the credential store and confirm the source_api credential is expired.",
+                    "Rotate the source_api credential and store the new value.",
+                    "Update the connector configuration to use the new credential.",
+                    "Confirm the source-api alert clears and ingestion resumes.",
+                ],
+                evidence_ids=["ev_demo"],
+                protected=True,
+                risks=["Credential rotation could briefly disrupt source-api ingestion."],
+            )
+        ],
+        risks=["Requires human action; not automated."],
+        impact_if_no_action="Source API ingestion continues to fail.",
+        validation_before=["Confirm the new credential value out of band."],
+        validation_after=["Confirm source-api alerts clear and ingestion resumes."],
+        validation_success=["Source-api task runs succeed."],
+        rollback_steps=["Re-check the credential value and connector config if ingestion breaks."],
+        rollback_irreversible=["Credentials cannot be un-rotated."],
+        confidence_note="No correlated code commit; credential rotation requires manual action.",
+    )
+    rec, pkg = build_remediation(_report(), topo, llm_proposal=proposal)
+    assert rec.kind == RemediationKind.PROPOSED_FIX
+    change = rec.proposed_changes[0]
+    assert change.change_type == "manual_step"
+    assert change.protected is True
+    assert change.diff is None
+    assert len(change.steps) >= 1
+    assert pkg.status == ApprovalStatus.AWAITING_HUMAN_APPROVAL
+    assert "No changes have been applied" in pkg.export_note
+
+    schema = json.loads(Path("docs/diagnosis_report.schema.json").read_text())
+    report = _report()
+    report.remediation, report.approval_package = rec, pkg
+    jsonschema.validate(json.loads(report.model_dump_json()), schema)
+
+
+def test_llm_proposal_invalid_falls_back_to_deterministic():
+    from pathlib import Path
+
+    import yaml
+
+    topo = TopologyGraph.from_config(yaml.safe_load(Path("demo/config/topology.yaml").read_text()))
+    # Invalid proposal: code_revert with no valid diff and an undeclared target.
+    proposal = FixProposal(
+        summary="bad fix",
+        proposed_changes=[
+            FixProposedChange(
+                change_type="code_revert",
+                target="not_declared.sql",
+                diff="not a unified diff",
+                summary="x",
+                steps=["s"],
+                evidence_ids=["ev_demo"],
+            )
+        ],
+    )
+    rec, pkg = build_remediation(_report(), topo, llm_proposal=proposal)
+    # Invalid proposal -> deterministic revert builder (still a PROPOSED_FIX here because
+    # the diagnosis is strong and cited evidence exists).
+    assert rec.kind == RemediationKind.PROPOSED_FIX
+    assert rec.proposed_changes[0].change_type == "code_revert"
+    assert pkg.status == ApprovalStatus.AWAITING_HUMAN_APPROVAL
+
+
+def test_weak_diagnosis_ignores_llm_proposal():
+    from pathlib import Path
+
+    import yaml
+
+    topo = TopologyGraph.from_config(yaml.safe_load(Path("demo/config/topology.yaml").read_text()))
+    proposal = FixProposal(
+        summary="should not be used",
+        proposed_changes=[
+            FixProposedChange(
+                change_type="manual_step",
+                target="dbt_runner",
+                diff=None,
+                summary="x",
+                steps=["s"],
+                evidence_ids=["ev_demo"],
+            )
+        ],
+    )
+    rec, pkg = build_remediation(_report(inconclusive=True), topo, llm_proposal=proposal)
+    assert rec.kind == RemediationKind.FURTHER_INVESTIGATION
+    assert rec.proposed_changes[0].diff is None
+    assert pkg.status == ApprovalStatus.AWAITING_HUMAN_APPROVAL

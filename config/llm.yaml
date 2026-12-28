@@ -12,3 +12,4 @@ prompt_versions:
   propose_hypotheses: v1
   refine_hypotheses: v1
   summarize_report: v1
+  propose_fix: v1

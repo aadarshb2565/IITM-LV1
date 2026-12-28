@@ -3,6 +3,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from investigator.engine.fix_validation import FixProposal
 from investigator.models import (
     ApprovalPackage,
     ApprovalStatus,
@@ -22,11 +23,17 @@ HUNK_RE = re.compile(r"^@@ -(\d+(?:,\d+)?) \+(\d+(?:,\d+)?) @@(.*)$")
 INDEX_RE = re.compile(r"^(index )([0-9a-f]+)\.\.([0-9a-f]+)(.*)$")
 
 
-def build_remediation(report: DiagnosisReport, topology: Any) -> tuple[RemediationRecommendation, ApprovalPackage]:
+def build_remediation(
+    report: DiagnosisReport, topology: Any, llm_proposal: FixProposal | None = None
+) -> tuple[RemediationRecommendation, ApprovalPackage]:
     """Build a read-only remediation recommendation and approval package.
 
     This function never applies changes. It summarizes only what is supported by the
     diagnosis and its evidence; anything not observed is marked unknown.
+
+    When `llm_proposal` is provided (and already validated by
+    :func:`investigator.engine.fix_validation.validate_fix_proposal`) it is used to
+    build the recommendation; otherwise the deterministic revert builder is used.
     """
     top = next((h for h in report.hypotheses if h.hypothesis_id == report.top_hypothesis_id), None)
     cited_ids = _cited_evidence_ids(report, top)
@@ -39,6 +46,8 @@ def build_remediation(report: DiagnosisReport, topology: Any) -> tuple[Remediati
     )
     if weak:
         rec = _investigation_recommendation(report, top, cited_ids)
+    elif llm_proposal is not None:
+        rec = _fix_from_llm_proposal(report, top, cited_ids, llm_proposal, topology)
     else:
         rec = _fix_recommendation(report, top, cited_ids, topology)
 
@@ -305,6 +314,72 @@ def _fix_recommendation(report: DiagnosisReport, top: Any, cited_ids: list[str],
         rollback=rollback,
         supporting_evidence_ids=evidence_ids,
         confidence_note="Proposed fix is based on observed code-diff and change evidence; it still requires human review and approval.",
+    )
+
+
+def _fix_from_llm_proposal(
+    report: DiagnosisReport,
+    top: Any,
+    cited_ids: list[str],
+    proposal: FixProposal,
+    topology: Any,
+) -> RemediationRecommendation:
+    """Build a recommendation from a validated LLM fix proposal.
+
+    The proposal has already passed :func:`validate_fix_proposal`, so targets,
+    evidence citations, diffs and protected-area rules are guaranteed safe.
+    """
+    change = proposal.proposed_changes[0]
+    impact = _component_impact(top.component, topology)
+    impact.impact_if_no_action = proposal.impact_if_no_action or _impact_if_no_action(top, impact)
+
+    evidence_ids = _dedupe([*cited_ids, *(change.evidence_ids or [])])
+
+    pc = ProposedChange(
+        summary=change.summary or proposal.summary,
+        change_type=change.change_type,
+        target=change.target or "unknown",
+        diff=change.diff,
+        steps=list(change.steps),
+        evidence_ids=evidence_ids,
+        protected=bool(change.protected),
+    )
+
+    validation = ValidationPlan(
+        before_apply=list(proposal.validation_before) or [
+            "Have a human review the exact proposed change before anything is applied.",
+        ],
+        after_apply=list(proposal.validation_after) or [
+            "Confirm the symptom clears and no new errors appear after the change.",
+        ],
+        success_criteria=list(proposal.validation_success) or [
+            "The affected task or transformation completes without the previous error.",
+        ],
+        unknowns=["Validation details were not fully specified in the proposal."],
+    )
+    rollback = RollbackPlan(
+        steps=list(proposal.rollback_steps) or [
+            "Restore the previous known-good version from version control (human action).",
+            "Re-run the affected task after rollback to confirm system state (human action).",
+        ],
+        irreversible_risks=list(proposal.rollback_irreversible) or [
+            "Downstream data written after an approved fix may need manual correction.",
+        ],
+    )
+    risks = list(proposal.risks) or [
+        "The proposed fix is based on LLM output and must be reviewed by a human before any change.",
+    ]
+
+    return RemediationRecommendation(
+        kind=RemediationKind.PROPOSED_FIX,
+        summary=proposal.summary or "Propose a fix after human review.",
+        proposed_changes=[pc],
+        risks=risks,
+        impact=impact,
+        validation=validation,
+        rollback=rollback,
+        supporting_evidence_ids=evidence_ids,
+        confidence_note=proposal.confidence_note or "Proposed fix is based on LLM output; human review required.",
     )
 
 

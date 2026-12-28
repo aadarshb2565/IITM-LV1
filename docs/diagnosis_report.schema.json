@@ -401,7 +401,13 @@
           "type": "string"
         },
         "change_type": {
-          "default": "unknown",
+          "default": "investigation",
+          "enum": [
+            "code_revert",
+            "config_change",
+            "manual_step",
+            "investigation"
+          ],
           "title": "Change Type",
           "type": "string"
         },
@@ -435,6 +441,11 @@
           },
           "title": "Evidence Ids",
           "type": "array"
+        },
+        "protected": {
+          "default": false,
+          "title": "Protected",
+          "type": "boolean"
         }
       },
       "required": [

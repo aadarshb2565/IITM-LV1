@@ -173,11 +173,36 @@ class RemediationKind(str, Enum):
 
 class ProposedChange(BaseModel):
     summary: str
-    change_type: str = "unknown"
+    change_type: Literal["code_revert", "config_change", "manual_step", "investigation"] = "investigation"
     target: str = "unknown"
     diff: str | None = None
     steps: list[str] = Field(default_factory=list)
     evidence_ids: list[str] = Field(default_factory=list)
+    protected: bool = False
+
+
+class FixProposedChange(BaseModel):
+    change_type: Literal["code_revert", "config_change", "manual_step", "investigation"]
+    target: str
+    diff: str | None = None
+    summary: str
+    steps: list[str] = Field(default_factory=list)
+    evidence_ids: list[str] = Field(default_factory=list)
+    protected: bool = False
+    risks: list[str] = Field(default_factory=list)
+
+
+class FixProposal(BaseModel):
+    summary: str
+    proposed_changes: list[FixProposedChange] = Field(default_factory=list)
+    risks: list[str] = Field(default_factory=list)
+    impact_if_no_action: str = ""
+    validation_before: list[str] = Field(default_factory=list)
+    validation_after: list[str] = Field(default_factory=list)
+    validation_success: list[str] = Field(default_factory=list)
+    rollback_steps: list[str] = Field(default_factory=list)
+    rollback_irreversible: list[str] = Field(default_factory=list)
+    confidence_note: str = ""
 
 
 class ImpactAssessment(BaseModel):
