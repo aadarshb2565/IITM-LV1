@@ -89,12 +89,34 @@ Reports label confidence as **"uncalibrated evidence score"** until calibrated o
 
 Prereqs: Docker + Docker Compose + make. (Host Python is not required.)
 
+### Run the demo
+
 ```bash
 cp .env.example .env
-make demo
+# edit .env and add GEMINI_API_KEY if you want live LLM diagnosis
+make demo-level2
 ```
 
-`make demo` starts the stack, seeds the pipeline Git repo, waits for a healthy baseline, and injects a sample `dbt_sql_error` fault so a first report is ready immediately.
+`make demo-level2` is the headline end-to-end demo: it starts the stack, waits
+for a healthy baseline, injects a repeatable fault, runs the investigator, and
+ends at `Awaiting human approval` with nothing applied. See
+[docs/RUNBOOK.md](docs/RUNBOOK.md) for the full walkthrough (first run, faults,
+reset, ports, troubleshooting, safety).
+
+For a no-LLM demo, keep `LLM_PROVIDER=mock` (the default); the investigator uses
+a deterministic config-driven fallback and still produces evidence-based reports
+(labelled in the trace).
+
+### Run tests / checks
+
+```bash
+make lint        # ruff + mypy (Dockerized)
+make test        # unit + safety (Dockerized)
+make product-check   # prove the product starts and validates without demo/
+```
+
+If the Docker tool-image build is unavailable on your host, run
+`make test-local` (creates a venv under `/tmp/opencode`).
 
 ### LLM configuration (optional)
 
@@ -109,17 +131,10 @@ To use a real model, set these in `.env` (credentials are used by `gateway`, not
 
 Optional safety knobs: `ALLOWED_LLM_PROVIDERS`, `ALLOWED_LLM_MODELS` (comma-separated).
 
-Host ports (override in `.env`):
-
-| Service | URL |
-|---|---|
-| Investigator UI | http://localhost:8088/ |
-| Prometheus | http://localhost:9090/ |
-| Alertmanager | http://localhost:9093/ |
-| Loki | http://localhost:3100/ |
-| Grafana | http://localhost:3000/ (admin/admin) |
-| Airflow | http://localhost:18080/ (admin/admin) |
-| Change log | http://localhost:8103/ |
+Service ports (override in `.env`): Investigator UI 8088, Prometheus 9090,
+Alertmanager 9093, Loki 3100, Grafana 3000, Airflow 8080, Change log 8103,
+Source API 8101, Serving API 8102, Gateway 8090, Warehouse 5432. Full table in
+[docs/RUNBOOK.md](docs/RUNBOOK.md#first-run--full-demo).
 
 ### Inject a fault / reset
 
@@ -134,7 +149,9 @@ List available scenarios:
 docker compose -f docker-compose.yml -f demo/docker-compose.yml --profile tools run --rm injector python -m injector.cli list
 ```
 
-Injector scenarios cover pipeline failure/staleness, schema/contract drift, SQL/dbt error, source API outage, source-API credential expiry (fix: manual credential rotation, not a revert), bad source data, `warehouse_lock` (not included in the evaluated scenarios in `demo/evaluation/scenarios.yaml`), storage unavailability (local GCP-like simulation), two false alarms, one red-herring case, and one ambiguous `INCONCLUSIVE` case.
+Full scenario descriptions, ports, and the Step C non-revert proof
+(`source_api_credential`) live in
+[docs/RUNBOOK.md](docs/RUNBOOK.md#injecting-faults-and-resetting).
 
 ### Resource footprint
 
@@ -201,14 +218,12 @@ make eval
 EVAL_REPEATS=2 make eval
 ```
 
-Resets baseline, injects each scenario, waits for reports, and compares:
-- **A**: logs in one prompt (baseline)
-- **B**: retrieval + one prompt (baseline)
-- **C**: full agent (graph + typed checks + deterministic scoring)
-
-Metrics: verdict accuracy, false-alarm rate, domain/component accuracy, correct abstention (`INCONCLUSIVE`), confident-but-wrong rate, mean latency, and calibration buckets. Results are written to `reports/eval/summary.json` and `reports/eval/RESULTS.md`, including failures and separate held-out results.
-
-*Note:* with `LLM_PROVIDER=mock`, A and B use a labelled deterministic offline stub; C uses the config-driven mock proposer plus real typed checks and deterministic scoring.
+Resets baseline, injects each scenario from `demo/evaluation/scenarios.yaml`,
+waits for reports, and compares A (logs-in-prompt), B (retrieval + one prompt),
+and C (full agent). Metrics and results land in `reports/eval/`
+(`summary.json` and `RESULTS.md`), including failures and separate held-out
+results. Mock vs live provider notes and the mock-vs-live behaviour are in
+[docs/RUNBOOK.md](docs/RUNBOOK.md#evaluation-short).
 
 ## Tests and lint
 
@@ -222,6 +237,15 @@ make report      # usage declaration from the audit log
 If the Docker tool-image build is unavailable on your host, run `make test-local` (creates a venv under `/tmp/opencode`).
 
 Safety tests (`tests/safety/`) verify gateway fail-closed allowlists, warehouse-reader identifier validation/read-only SQL rules, Alertmanager relay blocking, and prompt-injection delimiting/non-propagation. Unit tests (`tests/unit/`) check redaction and no scenario-name hardcoding; runtime network isolation is verified by `netprobe` inside `make test-e2e`. GitHub Actions CI runs `tests/unit` and `tests/safety` only.
+
+## Documentation
+
+- [docs/RUNBOOK.md](docs/RUNBOOK.md) — operator walkthrough: run the agent and the demo (`make demo-level2`), inject and reset faults, scenario list, product-only mode (`make product-check`), evaluation (`make eval`), troubleshooting, and the safety summary.
+- [docs/DESIGN.md](docs/DESIGN.md) — architecture, scoring, safety boundaries and limitations (≤4 pages).
+- [`demo/docs/DEMO.md`](demo/docs/DEMO.md) — live demo walkthrough.
+- [`demo/docs/REASONING_TRACE.md`](demo/docs/REASONING_TRACE.md) + [`demo/docs/examples/`](demo/docs/examples/) — annotated real reasoning traces (diagnosed, false alarm, inconclusive) and a sample [`approval_package_example.md`](demo/docs/examples/approval_package_example.md).
+- [`docs/diagnosis_report.schema.json`](docs/diagnosis_report.schema.json) — versioned JSON Schema for reports.
+- [`reports/USAGE.md`](reports/USAGE.md) and [`reports/usage_report.json`](reports/usage_report.json) — usage declaration generated from the audit log by `make report`.
 
 ## Limitations
 
