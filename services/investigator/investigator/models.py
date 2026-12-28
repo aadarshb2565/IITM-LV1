@@ -306,4 +306,6 @@ class IncidentRun(BaseModel):
     tool_calls: list[ToolCallRecord] = Field(default_factory=list)
     llm_calls: list[LLMCallRecord] = Field(default_factory=list)
     decision_trace: list[dict[str, Any]] = Field(default_factory=list)
+    llm_fallback: bool = False
+    llm_fallback_reason: str | None = None
     error: str | None = None

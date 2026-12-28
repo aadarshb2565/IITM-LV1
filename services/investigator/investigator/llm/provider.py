@@ -2,11 +2,17 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import os
 from dataclasses import dataclass
 from typing import Any, Protocol
 
 import httpx
+
+from investigator.redaction import redact_text
+
+logger = logging.getLogger("investigator.llm")
+_RETRYABLE_AI_STATUS = {502, 503, 504}
 
 
 @dataclass
@@ -50,10 +56,27 @@ class GatewayLLMProvider:
             "max_tokens": max_tokens,
             "temperature": temperature,
         }
-        async with httpx.AsyncClient(timeout=self.timeout) as c:
-            r = await c.post(f"{self.gateway_url}/llm/complete", headers=headers, json=payload)
-            r.raise_for_status()
-            data = r.json()
+        # Retry once (2 attempts total) on transient gateway/provider failures.
+        last_error = ""
+        data: dict[str, Any] = {}
+        for attempt in range(1, 3):
+            try:
+                async with httpx.AsyncClient(timeout=self.timeout) as c:
+                    r = await c.post(f"{self.gateway_url}/llm/complete", headers=headers, json=payload)
+            except (httpx.TimeoutException, httpx.TransportError) as e:
+                last_error = f"timeout/transport ({type(e).__name__}): {redact_text(str(e))}"
+                logger.warning("AI call failed via gateway attempt=%d/2 upstream_status=timeout reason=%s", attempt, last_error)
+                if attempt == 2:
+                    raise RuntimeError(last_error) from e
+                continue
+            if r.status_code < 400:
+                data = r.json()
+                break
+            upstream_status, reason = _gateway_failure(r)
+            last_error = f"HTTP {r.status_code} upstream_status={upstream_status} reason={reason}"
+            logger.warning("AI call failed via gateway attempt=%d/2 %s", attempt, last_error)
+            if r.status_code not in _RETRYABLE_AI_STATUS or attempt == 2:
+                raise RuntimeError(last_error)
         usage = data.get("usage", {}) or {}
         return LLMResponse(
             text=str(data.get("text", "")).strip(),
@@ -63,6 +86,21 @@ class GatewayLLMProvider:
             output_tokens=usage.get("output_tokens"),
             raw={"stop_reason": data.get("stop_reason"), "usage": usage, "via": "gateway"},
         )
+
+
+def _gateway_failure(r: httpx.Response) -> tuple[int, str]:
+    """Extract the upstream status and a redacted reason from a gateway error response."""
+    try:
+        detail = (r.json() or {}).get("detail")
+    except Exception:
+        detail = None
+    if isinstance(detail, dict):
+        status = detail.get("upstream_status") or r.status_code
+        reason = detail.get("reason") or detail.get("message") or r.text
+    else:
+        status = r.status_code
+        reason = detail or r.text
+    return int(status) if str(status).isdigit() else r.status_code, redact_text(str(reason))[:300]
 
 
 class MockProvider:
@@ -190,6 +228,19 @@ def _signal_for(component: str, signals: dict[str, dict[str, list[str]]], key: s
     return None
 
 
+def _resource_metric(component: str, signals: dict[str, dict[str, list[str]]]) -> str | None:
+    """Infer a built-in resource metric from the installation's configured signal selectors."""
+    joined = " ".join(str(s) for s in (signals.get(component, {}).get("metrics") or []))
+    if "pg_stat_activity_count" in joined:
+        return "db_connections"
+    if "node_cpu" in joined:
+        return "cpu"
+    if "node_memory" in joined:
+        return "memory"
+    if "node_filesystem" in joined:
+        return "disk"
+    return None
+
 def _mock_response(user: str) -> str:
     ctx = _parse_context(user)
     if "results" in ctx:
@@ -198,9 +249,11 @@ def _mock_response(user: str) -> str:
     allowed_domains = [str(d) for d in (ctx.get("allowed_failure_domains") or [])]
     allowed_checks = set(str(c) for c in (ctx.get("allowed_check_types") or []))
     nodes = [str(n) for n in (ctx.get("topology_nodes") or [])]
-    kinds = {str(k): str(v) for k, v in (ctx.get("topology_kinds") or {}).items()}
     signals = ctx.get("topology_signals") or {}
     detection = ctx.get("detection") or {}
+    defaults = ctx.get("defaults") or {}
+    timestamp_column = defaults.get("timestamp_column") or None
+    freshness_max_age = defaults.get("freshness_max_age_minutes") or 60
     snapshot = ctx.get("snapshot") or {}
     seeds = [str(s) for s in (snapshot.get("seeds") or []) if str(s) in nodes]
     neighborhood = [str(n) for n in (snapshot.get("neighborhood") or []) if str(n) in nodes]
@@ -221,15 +274,11 @@ def _mock_response(user: str) -> str:
             cols = entry.get("columns") or []
             tables[str(entry["table"])] = [str(c.get("column_name")) for c in cols if isinstance(c, dict) and c.get("column_name")] if cols and isinstance(cols[0], dict) else [str(c) for c in cols]
     detection_domains = [str(d) for d in (detection.get("failure_domains") or []) if str(d) in allowed_domains]
-    domain_order = list(dict.fromkeys(detection_domains + [d for d in allowed_domains if d != "other"]))[:4]
-    # Always compete several generic failure families rather than collapsing to a single cause.
-    padding = ["pipeline_failure", "sql_or_transformation_error", "schema_or_contract_change",
-               "service_degradation_or_misconfiguration", "api_failure_rate_limit_or_dependency"]
-    for d in padding:
-        if len(domain_order) >= 5:
-            break
-        if d in allowed_domains and d not in domain_order:
-            domain_order.append(d)
+    # Compete several generic failure families from the configured domain list rather than
+    # encoding domain or kind preferences for any particular installation.
+    domain_order = list(dict.fromkeys(
+        detection_domains + [d for d in allowed_domains if d not in {"other"}]
+    ))[:5]
     if not domain_order:
         domain_order = ["other"]
 
@@ -254,15 +303,18 @@ def _mock_response(user: str) -> str:
                 return None
             return {**base, "params": {"dag_id": dag_ids[0]}}
         if check_type == "freshness":
-            if not tables:
+            if not tables or not timestamp_column:
                 return None
             table = next(iter(tables))
-            return {**base, "params": {"table": table, "timestamp_column": "updated_at", "max_age_minutes": 60}}
+            return {**base, "params": {"table": table, "timestamp_column": timestamp_column, "max_age_minutes": freshness_max_age}}
         if check_type == "data_stats":
             if not tables:
                 return None
             table = next(iter(tables))
-            return {**base, "params": {"table": table, "metric": "row_count"}}
+            ds_params: dict[str, Any] = {"table": table, "metric": "row_count"}
+            if timestamp_column:
+                ds_params["timestamp_column"] = timestamp_column
+            return {**base, "params": ds_params}
         if check_type == "schema_diff":
             if not tables:
                 return None
@@ -277,7 +329,8 @@ def _mock_response(user: str) -> str:
                 return None
             return {**base, "params": {"component": component}}
         if check_type == "resource_saturation":
-            return {**base, "params": {"metric": "db_connections"}}
+            metric = _resource_metric(component, signals)
+            return {**base, "params": {"metric": metric}} if metric else None
         if check_type == "metric_baseline":
             query = _signal_for(component, signals, "metrics")
             if not query:
@@ -285,26 +338,7 @@ def _mock_response(user: str) -> str:
             return {**base, "params": {"query": query, "direction": "either"}}
         return None
 
-    # Prefer nodes whose configured kind fits the failure domain, then observed change components,
-    # then topology seeds/neighborhood. No environment-specific names are encoded here.
-    kind_preferences: dict[str, list[str]] = {
-        "pipeline_failure": ["orchestrator"],
-        "schema_or_contract_change": ["http_api", "table"],
-        "sql_or_transformation_error": ["transformation", "orchestrator"],
-        "service_degradation_or_misconfiguration": ["postgres", "object_storage", "http_api"],
-        "authentication_permissions_connectivity": ["postgres", "http_api"],
-        "infrastructure_or_config_change": ["orchestrator", "postgres"],
-        "api_failure_rate_limit_or_dependency": ["http_api", "object_storage"],
-        "bad_source_data": ["http_api", "table"],
-        "framework_or_application_defect": ["http_api", "orchestrator"],
-        "other": [],
-    }
-
-    def pick_component(domain: str, idx: int) -> str:
-        for kind in kind_preferences.get(domain, []):
-            for c in candidates:
-                if kinds.get(c) == kind:
-                    return c
+    def pick_component(idx: int) -> str:
         for c in change_components:
             if c in nodes:
                 return c
@@ -312,7 +346,7 @@ def _mock_response(user: str) -> str:
 
     hypotheses: list[dict[str, Any]] = []
     for idx, domain in enumerate(domain_order[:5]):
-        component = pick_component(domain, idx)
+        component = pick_component(idx)
         template = DOMAIN_TEMPLATES.get(domain, DOMAIN_TEMPLATES["other"])
         mechanism, chain, preferred = template
         chain_full = chain[:-1] + ([symptom[:160]] if symptom else [chain[-1]])

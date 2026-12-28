@@ -65,6 +65,12 @@ async def ui_overview() -> dict[str, Any]:
         report = _load_json("report.json", iid) if iid else None
         if report:
             top = next((h for h in (report.get("hypotheses") or []) if h.get("hypothesis_id") == report.get("top_hypothesis_id")), None)
+            meta = report.get("run_metadata") or {}
+            fallback = bool(meta.get("llm_fallback", False))
+            fallback_reason = meta.get("llm_fallback_reason")
+            if "llm_fallback" not in meta and iid:
+                trace = _load_json("trace.json", iid) or {}
+                fallback = any(c.get("purpose") == "propose_hypotheses_fallback" for c in (trace.get("llm_calls") or []))
             enriched.append({
                 **inc,
                 "report": {
@@ -79,6 +85,8 @@ async def ui_overview() -> dict[str, Any]:
                     "top_component": top.get("component") if top else None,
                     "top": {"component": top.get("component"), "failure_domain": top.get("failure_domain")} if top else None,
                     "approval_package": report.get("approval_package"),
+                    "llm_fallback": fallback,
+                    "llm_fallback_reason": fallback_reason,
                 },
             })
         else:

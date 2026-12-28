@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+import logging
 import os
 import re
 import subprocess
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -11,18 +13,23 @@ from fastapi import FastAPI, Header, HTTPException, Query
 from pydantic import BaseModel, Field
 
 app = FastAPI(title="Investigator Gateway", version="0.1.0")
+logger = logging.getLogger("gateway")
 
+# No built-in connector URLs, buckets, repository paths or default credentials.
+# Each install supplies them via environment variables or a Compose overlay;
+# unset connectors fail closed as 503 so the investigator reports them unavailable.
 TOKEN = os.environ.get("GATEWAY_TOKEN", "")
-PROMETHEUS_URL = os.environ.get("PROMETHEUS_URL", "http://prometheus:9090")
-LOKI_URL = os.environ.get("LOKI_URL", "http://loki:3100")
-AIRFLOW_URL = os.environ.get("AIRFLOW_URL", "http://airflow-webserver:8080")
-AIRFLOW_USER = os.environ.get("AIRFLOW_USER", "admin")
-AIRFLOW_PASSWORD = os.environ.get("AIRFLOW_PASSWORD", "admin")
-FAKE_GCS_URL = os.environ.get("FAKE_GCS_URL", "http://fake-gcs:4443")
-CHANGE_LOG_URL = os.environ.get("CHANGE_LOG_URL", "http://change-log:8103")
-WAREHOUSE_READER_URL = os.environ.get("WAREHOUSE_READER_URL", "http://warehouse-reader:8091")
+PROMETHEUS_URL = os.environ.get("PROMETHEUS_URL", "")
+LOKI_URL = os.environ.get("LOKI_URL", "")
+AIRFLOW_URL = os.environ.get("AIRFLOW_URL", "")
+AIRFLOW_USER = os.environ.get("AIRFLOW_USER", "")
+AIRFLOW_PASSWORD = os.environ.get("AIRFLOW_PASSWORD", "")
+STORAGE_URL = os.environ.get("STORAGE_URL", "")
+STORAGE_BUCKET = os.environ.get("STORAGE_BUCKET", "")
+CHANGE_LOG_URL = os.environ.get("CHANGE_LOG_URL", "")
+WAREHOUSE_READER_URL = os.environ.get("WAREHOUSE_READER_URL", "")
 TOPOLOGY_PATH = os.environ.get("TOPOLOGY_PATH", "/config/topology.yaml")
-PIPELINE_REPO = os.environ.get("PIPELINE_REPO", "/opt/pipeline_repo")
+PIPELINE_REPO = os.environ.get("PIPELINE_REPO", "/opt/app_repo")
 LLM_PROVIDER_DEFAULT = os.environ.get("LLM_PROVIDER", "mock")
 LLM_MODEL_DEFAULT = os.environ.get("LLM_MODEL", "mock-deterministic")
 
@@ -58,6 +65,61 @@ def _client(timeout: float = 10.0) -> httpx.AsyncClient:
     return httpx.AsyncClient(timeout=timeout)
 
 
+def _require_connector(name: str, url: str) -> str:
+    if not url.strip():
+        raise HTTPException(status_code=503, detail=f"connector {name} not configured")
+    return url.rstrip("/")
+
+
+_SECRET_RE = re.compile(
+    r"(?i)(api[_-]?key|token|password|secret|authorization|bearer)\s*[:=]\s*([^\s,;\"']+)"
+)
+_EMAIL_RE = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
+_LONG_DIGITS_RE = re.compile(r"\b\d{10,}\b")
+
+
+def _redact_reason(text: str) -> str:
+    """Keep a short diagnostic reason while removing credentials, emails and long numbers."""
+    safe = _SECRET_RE.sub(lambda m: f"{m.group(1)}=[REDACTED]", text[:400])
+    safe = _EMAIL_RE.sub("[REDACTED_EMAIL]", safe)
+    safe = _LONG_DIGITS_RE.sub("[REDACTED_NUMBER]", safe)
+    return safe[:300]
+
+
+def _upstream_error(name: str, response: httpx.Response, *, llm: bool = False) -> None:
+    status = response.status_code
+    reason = _redact_reason(response.text)
+    logger.warning("upstream %s failed: status=%s reason=%s", name, status, reason)
+    if llm:
+        raise HTTPException(
+            status_code=status if status in {502, 503, 504} else 502,
+            detail={"message": f"{name} error", "upstream_status": status, "reason": reason},
+        )
+    raise HTTPException(status_code=502, detail=f"{name} error: status={status} reason={reason}")
+
+
+async def _llm_post(
+    url: str,
+    *,
+    headers: dict[str, str] | None = None,
+    payload: dict[str, Any] | None = None,
+    params: dict[str, str] | None = None,
+    timeout: float = 60.0,
+) -> httpx.Response:
+    """Call an LLM provider, logging a redacted failure reason and a stable upstream status."""
+    try:
+        async with _client(timeout=timeout) as c:
+            return await c.post(url, headers=headers, json=payload, params=params)
+    except httpx.HTTPError as e:
+        status = 504 if isinstance(e, httpx.TimeoutException) else 502
+        reason = _redact_reason(str(e))
+        logger.warning("upstream llm failed: status=%s reason=%s", status, reason)
+        raise HTTPException(
+            status_code=status,
+            detail={"message": "llm error", "upstream_status": status, "reason": reason},
+        ) from e
+
+
 @app.get("/health")
 async def health() -> dict[str, str]:
     return {"status": "ok"}
@@ -81,10 +143,11 @@ async def prom_query(query: str = Query(..., min_length=1, max_length=2000), tim
     params: dict[str, str] = {"query": query}
     if time:
         params["time"] = time
+    url = _require_connector("prometheus", PROMETHEUS_URL)
     async with _client() as c:
-        r = await c.get(f"{PROMETHEUS_URL}/api/v1/query", params=params)
+        r = await c.get(f"{url}/api/v1/query", params=params)
     if r.status_code >= 400:
-        raise HTTPException(status_code=502, detail=f"prometheus error: {r.text[:500]}")
+        _upstream_error("prometheus", r)
     return {"source": "prometheus", "query": query, "params": params, "data": r.json()}
 
 
@@ -100,20 +163,22 @@ async def prom_query_range(
     if not PROM_QUERY_RE.match(query) or not PROM_QUERY_RE.match(step):
         raise HTTPException(status_code=400, detail="query contains disallowed characters")
     params = {"query": query, "start": start, "end": end, "step": step}
+    url = _require_connector("prometheus", PROMETHEUS_URL)
     async with _client() as c:
-        r = await c.get(f"{PROMETHEUS_URL}/api/v1/query_range", params=params)
+        r = await c.get(f"{url}/api/v1/query_range", params=params)
     if r.status_code >= 400:
-        raise HTTPException(status_code=502, detail=f"prometheus error: {r.text[:500]}")
+        _upstream_error("prometheus", r)
     return {"source": "prometheus", "query": query, "params": params, "data": r.json()}
 
 
 @app.get("/prometheus/alerts")
 async def prom_alerts(authorization: str | None = Header(default=None)) -> dict[str, Any]:
     _auth(authorization)
+    url = _require_connector("prometheus", PROMETHEUS_URL)
     async with _client() as c:
-        r = await c.get(f"{PROMETHEUS_URL}/api/v1/alerts")
+        r = await c.get(f"{url}/api/v1/alerts")
     if r.status_code >= 400:
-        raise HTTPException(status_code=502, detail=f"prometheus error: {r.text[:500]}")
+        _upstream_error("prometheus", r)
     return {"source": "prometheus", "data": r.json()}
 
 
@@ -134,20 +199,22 @@ async def loki_query_range(
         params["start"] = start
     if end:
         params["end"] = end
+    url = _require_connector("loki", LOKI_URL)
     async with _client() as c:
-        r = await c.get(f"{LOKI_URL}/loki/api/v1/query_range", params=params)
+        r = await c.get(f"{url}/loki/api/v1/query_range", params=params)
     if r.status_code >= 400:
-        raise HTTPException(status_code=502, detail=f"loki error: {r.text[:500]}")
+        _upstream_error("loki", r)
     return {"source": "loki", "query": query, "params": params, "data": r.json()}
 
 
 @app.get("/airflow/dags")
 async def airflow_dags(limit: int = Query(100, ge=1, le=200), authorization: str | None = Header(default=None)) -> dict[str, Any]:
     _auth(authorization)
+    url = _require_connector("airflow", AIRFLOW_URL)
     async with _client() as c:
-        r = await c.get(f"{AIRFLOW_URL}/api/v1/dags", params={"limit": limit}, auth=(AIRFLOW_USER, AIRFLOW_PASSWORD))
+        r = await c.get(f"{url}/api/v1/dags", params={"limit": limit}, auth=(AIRFLOW_USER, AIRFLOW_PASSWORD))
     if r.status_code >= 400:
-        raise HTTPException(status_code=502, detail=f"airflow error: {r.text[:500]}")
+        _upstream_error("airflow", r)
     return {"source": "airflow", "data": r.json()}
 
 
@@ -156,14 +223,15 @@ async def airflow_dag_runs(dag_id: str, limit: int = Query(25, ge=1, le=100), au
     _auth(authorization)
     if not IDENT_RE.match(dag_id):
         raise HTTPException(status_code=400, detail="invalid dag_id")
+    url = _require_connector("airflow", AIRFLOW_URL)
     async with _client() as c:
         r = await c.get(
-            f"{AIRFLOW_URL}/api/v1/dags/{dag_id}/dagRuns",
+            f"{url}/api/v1/dags/{dag_id}/dagRuns",
             params={"limit": limit, "order_by": "-start_date"},
             auth=(AIRFLOW_USER, AIRFLOW_PASSWORD),
         )
     if r.status_code >= 400:
-        raise HTTPException(status_code=502, detail=f"airflow error: {r.text[:500]}")
+        _upstream_error("airflow", r)
     return {"source": "airflow", "dag_id": dag_id, "data": r.json()}
 
 
@@ -172,13 +240,14 @@ async def airflow_task_instances(dag_id: str, dag_run_id: str, authorization: st
     _auth(authorization)
     if not IDENT_RE.match(dag_id) or len(dag_run_id) > 200:
         raise HTTPException(status_code=400, detail="invalid id")
+    url = _require_connector("airflow", AIRFLOW_URL)
     async with _client() as c:
         r = await c.get(
-            f"{AIRFLOW_URL}/api/v1/dags/{dag_id}/dagRuns/{dag_run_id}/taskInstances",
+            f"{url}/api/v1/dags/{dag_id}/dagRuns/{dag_run_id}/taskInstances",
             auth=(AIRFLOW_USER, AIRFLOW_PASSWORD),
         )
     if r.status_code >= 400:
-        raise HTTPException(status_code=502, detail=f"airflow error: {r.text[:500]}")
+        _upstream_error("airflow", r)
     return {"source": "airflow", "dag_id": dag_id, "dag_run_id": dag_run_id, "data": r.json()}
 
 
@@ -200,10 +269,11 @@ async def change_log(
         if not IDENT_RE.match(component):
             raise HTTPException(status_code=400, detail="invalid component")
         params["component"] = component
+    url = _require_connector("change_log", CHANGE_LOG_URL)
     async with _client() as c:
-        r = await c.get(f"{CHANGE_LOG_URL}/changes", params=params)
+        r = await c.get(f"{url}/changes", params=params)
     if r.status_code >= 400:
-        raise HTTPException(status_code=502, detail=f"change-log error: {r.text[:500]}")
+        _upstream_error("change-log", r)
     return {"source": "change_log", "params": params, "data": r.json()}
 
 
@@ -228,10 +298,11 @@ async def warehouse_query(body: WarehouseQuery, authorization: str | None = Head
     _auth(authorization)
     if body.template not in ALLOWED_WAREHOUSE_TEMPLATES:
         raise HTTPException(status_code=400, detail="template not allowed")
+    url = _require_connector("warehouse_reader", WAREHOUSE_READER_URL)
     async with _client(timeout=15.0) as c:
-        r = await c.post(f"{WAREHOUSE_READER_URL}/query", json={"template": body.template, "params": body.params})
+        r = await c.post(f"{url}/query", json={"template": body.template, "params": body.params})
     if r.status_code >= 400:
-        raise HTTPException(status_code=502, detail=f"warehouse-reader error: {r.text[:700]}")
+        _upstream_error("warehouse-reader", r)
     return {"source": "warehouse", "template": body.template, "params": body.params, "data": r.json()}
 
 
@@ -240,10 +311,13 @@ async def storage_list(prefix: str = Query("", max_length=200), limit: int = Que
     _auth(authorization)
     if prefix and not re.match(r"^[A-Za-z0-9_./-]{0,200}$", prefix):
         raise HTTPException(status_code=400, detail="invalid prefix")
+    url = _require_connector("storage", STORAGE_URL)
+    if not STORAGE_BUCKET or not re.match(r"^[A-Za-z0-9_.-]{1,200}$", STORAGE_BUCKET):
+        raise HTTPException(status_code=503, detail="connector storage: bucket not configured")
     async with _client() as c:
-        r = await c.get(f"{FAKE_GCS_URL}/storage/v1/b/landing/o", params={"prefix": prefix})
+        r = await c.get(f"{url}/storage/v1/b/{STORAGE_BUCKET}/o", params={"prefix": prefix})
     if r.status_code >= 400:
-        raise HTTPException(status_code=502, detail=f"storage error: {r.text[:500]}")
+        _upstream_error("storage", r)
     items = (r.json() or {}).get("items", [])[:limit]
     trimmed = [{"name": it.get("name"), "size": it.get("size"), "updated": it.get("updated")} for it in items]
     return {"source": "storage", "prefix": prefix, "data": {"items": trimmed}}
@@ -278,6 +352,8 @@ async def code_diff(
     The investigator never has direct repo/shell access; it must call this allowlisted route.
     """
     _auth(authorization)
+    if not PIPELINE_REPO or not Path(PIPELINE_REPO).is_dir():
+        raise HTTPException(status_code=503, detail="connector code_repository not configured")
     if since and not ISO_TIME_RE.match(since):
         raise HTTPException(status_code=400, detail="invalid since timestamp")
     args = ["log", "--date=iso-strict", "--format=%H%x1f%aI%x1f%s", "-n", str(limit)]
@@ -335,10 +411,9 @@ async def _complete_anthropic(body: LLMCompleteRequest) -> dict[str, Any]:
         "system": body.system,
         "messages": [{"role": "user", "content": body.user}],
     }
-    async with _client(timeout=60.0) as c:
-        r = await c.post(f"{ANTHROPIC_BASE_URL.rstrip('/')}/v1/messages", headers=headers, json=payload)
+    r = await _llm_post(f"{ANTHROPIC_BASE_URL.rstrip('/')}/v1/messages", headers=headers, payload=payload)
     if r.status_code >= 400:
-        raise HTTPException(status_code=502, detail=f"llm error: {r.text[:500]}")
+        _upstream_error("llm", r, llm=True)
     data = r.json()
     text = "".join(block.get("text", "") for block in data.get("content", []) if block.get("type") == "text")
     return {"provider": "anthropic", "model": data.get("model", body.model), "text": text, "usage": data.get("usage", {}), "stop_reason": data.get("stop_reason")}
@@ -357,10 +432,9 @@ async def _complete_openai(body: LLMCompleteRequest) -> dict[str, Any]:
             {"role": "user", "content": body.user},
         ],
     }
-    async with _client(timeout=60.0) as c:
-        r = await c.post(f"{OPENAI_BASE_URL.rstrip('/')}/chat/completions", headers=headers, json=payload)
+    r = await _llm_post(f"{OPENAI_BASE_URL.rstrip('/')}/chat/completions", headers=headers, payload=payload)
     if r.status_code >= 400:
-        raise HTTPException(status_code=502, detail=f"llm error: {r.text[:500]}")
+        _upstream_error("llm", r, llm=True)
     data = r.json()
     choice = (data.get("choices") or [{}])[0]
     message = choice.get("message") or {}
@@ -378,10 +452,9 @@ async def _complete_gemini(body: LLMCompleteRequest) -> dict[str, Any]:
         "contents": [{"role": "user", "parts": [{"text": body.user}]}],
         "generationConfig": {"temperature": body.temperature, "maxOutputTokens": body.max_tokens},
     }
-    async with _client(timeout=60.0) as c:
-        r = await c.post(url, params={"key": GEMINI_API_KEY}, json=payload)
+    r = await _llm_post(url, params={"key": GEMINI_API_KEY}, payload=payload)
     if r.status_code >= 400:
-        raise HTTPException(status_code=502, detail=f"llm error: {r.text[:500]}")
+        _upstream_error("llm", r, llm=True)
     data = r.json()
     text = ""
     for cand in data.get("candidates") or []:
@@ -404,10 +477,9 @@ async def _complete_ollama(body: LLMCompleteRequest) -> dict[str, Any]:
         ],
         "options": {"temperature": body.temperature, "num_predict": body.max_tokens},
     }
-    async with _client(timeout=120.0) as c:
-        r = await c.post(f"{OLLAMA_BASE_URL.rstrip('/')}/api/chat", json=payload)
+    r = await _llm_post(f"{OLLAMA_BASE_URL.rstrip('/')}/api/chat", payload=payload, timeout=120.0)
     if r.status_code >= 400:
-        raise HTTPException(status_code=502, detail=f"llm error: {r.text[:500]}")
+        _upstream_error("llm", r, llm=True)
     data = r.json()
     message = data.get("message") or {}
     return {

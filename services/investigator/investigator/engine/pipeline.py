@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
+import logging
 import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -37,9 +38,11 @@ from investigator.models import (
     ToolCallRecord,
     Verdict,
 )
-from investigator.redaction import delimit_untrusted, redact_obj
+from investigator.redaction import delimit_untrusted, redact_obj, redact_text
 from investigator.startup_validation import select_relevant_docs, validate_startup_config
 from investigator.storage.db import IncidentStore
+
+logger = logging.getLogger("investigator.engine")
 
 
 class InvestigatorEngine:
@@ -491,8 +494,10 @@ class InvestigatorEngine:
             if meta.get("kind") == "dataset" and meta.get("table") and "." in meta["table"]:
                 schema, table = meta["table"].split(".", 1)
                 try:
-                    ts_col = str(self.topology.setting("orchestration", "timestamp_column", "updated_at"))
-                    fresh = await gateway.warehouse_query("table_freshness", {"schema": schema, "table": table, "timestamp_column": ts_col})
+                    ts_col = self.topology.setting("orchestration", "timestamp_column")
+                    if not ts_col:
+                        continue
+                    fresh = await gateway.warehouse_query("table_freshness", {"schema": schema, "table": table, "timestamp_column": str(ts_col)})
                     stats.append({"node": node, "table": meta["table"], "freshness": (((fresh.get("data") or {}).get("rows")) or [None])[0]})
                 except Exception:
                     continue
@@ -532,10 +537,15 @@ class InvestigatorEngine:
             await self.store.append_audit(ts=rec.timestamp.isoformat(), kind="llm_call", incident_id=inc.incident_id, run_id=run.run_id, payload=rec.model_dump())
         except Exception as e:
             # Fallback: deterministic/mock proposal so system still produces a report.
+            # Mark the run so the report and UI clearly disclose that no live AI diagnosis ran.
+            reason = redact_text(f"{type(e).__name__}: {e}")[:300]
+            run.llm_fallback = True
+            run.llm_fallback_reason = reason
+            logger.warning("AI proposal failed; using rule-based fallback: %s", reason)
             run.llm_calls.append(LLMCallRecord(call_id=f"llm_err_{uuid.uuid4().hex[:8]}", purpose="propose_hypotheses", provider=provider.name,
                                                model=self.settings.llm_model, prompt_version="v1", prompt_hash="error",
                                                temperature=self.settings.llm_temperature, max_tokens=self.settings.llm_max_tokens,
-                                               status="error", error=f"{type(e).__name__}: {e}"))
+                                               status="error", error=reason))
             mock_provider = get_provider("mock", "mock-fallback")
             mock_client = LLMClient(mock_provider, str(self.settings.prompts_dir), self.llm_cfg.get("prompt_versions", {}),
                                     max_tokens=self.settings.llm_max_tokens, temperature=0.0,
@@ -574,6 +584,10 @@ class InvestigatorEngine:
             "topology_nodes": nodes,
             "topology_kinds": {n: m.get("kind") for n, m in self.topology.services.items()},
             "topology_signals": self.topology.signals(),
+            "defaults": {
+                "timestamp_column": self.topology.setting("orchestration", "timestamp_column"),
+                "freshness_max_age_minutes": self.topology.setting("orchestration", "freshness_max_age_minutes"),
+            },
             "snapshot": redact_obj(compact_snapshot),
         }
         kn_text = "\n".join(
@@ -805,6 +819,8 @@ class InvestigatorEngine:
                 "config_versions": run.config_versions,
                 "tool_call_count": len(run.tool_calls),
                 "llm_call_count": len(run.llm_calls),
+                "llm_fallback": run.llm_fallback,
+                "llm_fallback_reason": run.llm_fallback_reason,
                 "started_at": run.started_at.isoformat(),
                 "completed_at": (run.completed_at.isoformat() if run.completed_at else None),
             },
@@ -895,6 +911,9 @@ def _render_markdown(report: DiagnosisReport) -> str:
     lines.append(f"- Top hypothesis: `{report.top_hypothesis_id}`")
     if report.approval_package:
         lines.append(f"- Approval status: **{report.approval_package.status.value}**")
+    if (report.run_metadata or {}).get("llm_fallback"):
+        reason = (report.run_metadata or {}).get("llm_fallback_reason") or "no live AI response"
+        lines.append(f"- **Rule-based fallback used (no live AI diagnosis)**: {reason}")
     lines.append("")
     lines.append("## Symptom")
     lines.append(report.symptom_summary or "(none)")

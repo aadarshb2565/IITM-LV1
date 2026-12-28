@@ -7,21 +7,22 @@ Rules:
 - Use only components and datasets that appear in the provided topology/snapshot context.
 - Each hypothesis must include: component, failure_domain, mechanism, causal_chain (ordered), disconfirming_check, checks.
 - failure_domain must be one of the allowed domains.
-- checks must use only allowed check types and must have concrete params.
+- checks must use only allowed check types and must have concrete params drawn from the provided topology/snapshot context.
+- Omit a check if its required parameters are not available; unavailable sources are reported as unavailable, never assumed healthy.
 - Prefer checks that can refute as well as support.
 - Output STRICT JSON matching the schema. No markdown.
 
-Allowed check types:
+Allowed check types (parameter values come from this installation's topology/snapshot):
 - metric_baseline: {query, baseline_window_minutes, anomaly_window_minutes, direction?: "up"|"down"|"either"}
 - log_pattern: {service, pattern, window_minutes}
 - change_correlation: {component?, window_minutes}
 - code_diff_correlation: {window_minutes}
 - schema_diff: {table, expected_columns?: [..]}
-- data_stats: {table, metric: "row_count"|"null_rate"|"freshness_minutes"|"distinct_count", column?: string, min_expected?: number, max_expected?: number}
+- data_stats: {table, metric, column?, min_expected?, max_expected?, timestamp_column?}
 - freshness: {table, timestamp_column, max_age_minutes}
-- task_run_history: {dag_id?, task_id?, window_minutes}
+- task_run_history: {window_minutes, ...any connector-specific identifiers present in the snapshot}
 - dependency_health: {component}
-- resource_saturation: {component, metric: "cpu"|"memory"|"db_connections"|"disk"}
+- resource_saturation: {component, metric, threshold?}
 
 JSON schema:
 {

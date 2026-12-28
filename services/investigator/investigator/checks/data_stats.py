@@ -32,7 +32,9 @@ class DataStatsCheck:
             observed = float(row.get("null_rate")) if row.get("null_rate") is not None else None
             value = row
         elif metric == "freshness_minutes":
-            ts_col = str(p.get("timestamp_column") or "updated_at")
+            ts_col = str(p.get("timestamp_column") or "")
+            if not ts_col:
+                return _missing("timestamp_column", hypothesis_id, spec)
             data = await ctx.gateway.warehouse_query("table_freshness", {"schema": schema, "table": name, "timestamp_column": ts_col})
             row = _first_row(data)
             observed = float(row.get("age_minutes")) if row.get("age_minutes") is not None else None

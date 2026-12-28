@@ -23,7 +23,8 @@ services:
       AIRFLOW_URL: http://airflow-webserver:8080
       AIRFLOW_USER: admin
       AIRFLOW_PASSWORD: admin
-      FAKE_GCS_URL: http://fake-gcs:4443
+      STORAGE_URL: http://fake-gcs:4443
+      STORAGE_BUCKET: landing
       CHANGE_LOG_URL: http://change-log:8103
       WAREHOUSE_READER_URL: http://warehouse-reader:8091
       PIPELINE_REPO: /opt/pipeline_repo

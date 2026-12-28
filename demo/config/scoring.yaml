@@ -1,0 +1,68 @@
+version: 2
+softmax_temperature: 0.35
+detection:
+  debounce_seconds: 20
+unknown:
+  fixed_score: 0.0
+  label: unknown
+
+# weights are additive log-odds-like evidence units, not probabilities
+weights:
+  metric_anomaly: 0.35
+  metric_baseline_deviation: 0.45
+  log_error_pattern: 0.35
+  log_absence_when_expected: 0.20
+  change_correlation: 0.50
+  code_diff_correlation: 0.35
+  schema_diff: 0.60
+  data_quality_failure: 0.55
+  freshness_breach: 0.45
+  task_failure: 0.50
+  dependency_health_failure: 0.40
+  resource_saturation: 0.35
+  temporal_order: 0.25
+  refuting_evidence: -0.60
+  weak_refute: -0.25
+
+source_kinds:
+  metrics: [metric_anomaly, metric_baseline_deviation, resource_saturation, freshness_breach]
+  logs: [log_error_pattern, log_absence_when_expected]
+  changes: [change_correlation, code_diff_correlation]
+  data: [schema_diff, data_quality_failure]
+  topology: [dependency_health_failure, task_failure]
+  timing: [temporal_order]
+
+thresholds:
+  min_score_for_diagnosis: 0.55
+  min_margin_over_unknown: 0.10
+  min_independent_sources_for_confident: 2
+  max_confidence_when_single_source: 0.50
+  inconclusive_below_confidence: 0.45
+
+limits:
+  max_hypotheses: 6
+  max_checks_per_hypothesis: 4
+  max_refinement_rounds: 2
+  max_tool_calls: 40
+  max_llm_calls: 8
+  max_wall_clock_seconds: 180
+  max_tokens_per_llm_call: 2000
+
+severity_rules:
+  critical:
+    any:
+      - signal: "customer_facing_outage"
+      - signal: "data_corruption_risk"
+      - domain: "security_or_permissions"
+        downstream_impact: "high"
+  high:
+    any:
+      - downstream_impact: "high"
+      - freshness_breach_minutes_gte: 120
+      - failed_tasks_gte: 2
+  medium:
+    any:
+      - downstream_impact: "medium"
+      - freshness_breach_minutes_gte: 30
+  low:
+    default: true

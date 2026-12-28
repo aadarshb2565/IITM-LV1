@@ -11,12 +11,12 @@ class FreshnessCheck:
     async def run(self, hypothesis_id: str, spec: CheckSpec, ctx: CheckContext):
         p = spec.params
         table = str(p.get("table") or "")
-        ts_col = str(p.get("timestamp_column") or "updated_at")
+        ts_col = str(p.get("timestamp_column") or "")
         max_age = float(p.get("max_age_minutes", 60))
-        if "." not in table:
+        if "." not in table or not ts_col:
             return make_result(check_id=_cid(hypothesis_id, spec), hypothesis_id=hypothesis_id, check_type=self.check_type,
                                status=CheckResultStatus.UNAVAILABLE, source_kind=self.source_kind, weight_name="freshness_breach",
-                               weight_value=0.0, query=table, summary="Table must be schema.table"), []
+                               weight_value=0.0, query=table, summary="Requires schema.table and timestamp_column"), []
         schema, name = table.split(".", 1)
         data = await ctx.gateway.warehouse_query("table_freshness", {"schema": schema, "table": name, "timestamp_column": ts_col})
         rows = ((data or {}).get("data") or {}).get("rows") or []

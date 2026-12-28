@@ -147,6 +147,7 @@ function renderOverview(data) {
   const reports = items.map((i) => i.report).filter(Boolean);
   const counts = (key, val) => reports.filter((r) => r[key] === val).length;
   const awaiting = reports.filter((r) => (r.approval_package || {}).status === 'AWAITING_HUMAN_APPROVAL').length;
+  const fallbackCount = reports.filter((r) => r.llm_fallback).length;
 
   app.replaceChildren(
     el('div', { class: 'page-head' },
@@ -159,7 +160,11 @@ function renderOverview(data) {
       el('div', { class: 'kpi' }, el('div', { class: 'kpi-label', text: 'False alarms' }), el('div', { class: 'kpi-value', text: String(counts('verdict', 'FALSE_ALARM')) }), el('div', { class: 'kpi-sub', text: 'Transient alerts' })),
       el('div', { class: 'kpi' }, el('div', { class: 'kpi-label', text: 'Inconclusive' }), el('div', { class: 'kpi-value', text: String(counts('status', 'INCONCLUSIVE')) }), el('div', { class: 'kpi-sub', text: 'No conclusion' })),
       el('div', { class: 'kpi' }, el('div', { class: 'kpi-label', text: 'Awaiting approval' }), el('div', { class: 'kpi-value', text: String(awaiting) }), el('div', { class: 'kpi-sub', text: 'Human review required' }))
-    )
+    ),
+    ...(fallbackCount ? [el('div', { class: 'fallback-notice' },
+      el('strong', { text: `Rule-based fallback used in ${fallbackCount} incident${fallbackCount === 1 ? '' : 's'}` }),
+      el('span', { text: 'Those reports were produced by deterministic rules, not a live AI diagnosis. See the Diagnosis source column and incident trace.' })
+    )] : [])
   );
 
   const search = el('input', { class: 'input', type: 'search', placeholder: 'Search title, component, domain…' });
@@ -189,6 +194,9 @@ function renderOverview(data) {
       el('td', {}, rep.confidence !== undefined ? el('span', { text: confidenceBand(rep.confidence) }) : '—'),
       el('td', {}, rep.severity ? pill(rep.severity) : '—'),
       el('td', { class: 'cell-muted', text: diagnosedReal(rep, top) ? (top.component || '—') : '—' }),
+      el('td', {}, rep.llm_fallback
+        ? el('span', { class: 'pill fallback', text: 'Rule-based fallback' })
+        : rep.status ? el('span', { class: 'pill tag', text: 'AI' }) : '—'),
       el('td', { class: 'cell-muted nowrap', text: shortTime(rep.generated_at || inc.updated_at) })
     );
   };
@@ -207,7 +215,7 @@ function renderOverview(data) {
         rep.top, (rep.hypotheses || []).map((h) => [h.component, h.failure_domain, h.mechanism])]).toLowerCase();
       return hay.includes(q);
     });
-    tbody.replaceChildren(...(rows.length ? rows.map(rowFor) : [el('tr', {}, el('td', { colspan: '7', class: 'empty', text: 'No incidents match the current filter.' }))]));
+    tbody.replaceChildren(...(rows.length ? rows.map(rowFor) : [el('tr', {}, el('td', { colspan: '8', class: 'empty', text: 'No incidents match the current filter.' }))]));
     countLabel.textContent = `${rows.length} of ${items.length} incidents`;
   };
   search.addEventListener('input', redraw);
@@ -223,7 +231,7 @@ function renderOverview(data) {
         el('div', { class: 'table-wrap' },
           el('table', {},
             el('thead', {}, el('tr', {},
-              ...['Status', 'Title', 'Verdict', 'Confidence', 'Severity', 'Component', 'Generated'].map((h) => el('th', { text: h }))
+              ...['Status', 'Title', 'Verdict', 'Confidence', 'Severity', 'Component', 'Diagnosis source', 'Generated'].map((h) => el('th', { text: h }))
             )),
             tbody
           )
@@ -354,6 +362,7 @@ function renderTrace(trace, audit) {
           el('summary', {},
             el('span', { class: 'pill tag', text: `${l.provider || '?'}:${l.model || '?'}` }),
             el('span', { class: 'cell-muted', text: l.purpose || '' }),
+            l.purpose === 'propose_hypotheses_fallback' ? el('span', { class: 'pill fallback', text: 'rule-based fallback' }) : null,
             el('span', { class: 'cell-muted', text: `prompt ${l.prompt_version || '—'}` }),
             l.status ? pill(l.status) : null
           ),
@@ -517,6 +526,9 @@ function renderDetail(id, data) {
     }));
   }
   const ap = data.approval_package || (rep && rep.approval_package);
+  const fallback = Boolean((rep && rep.run_metadata && rep.run_metadata.llm_fallback)
+    || (trace.llm_calls || []).some((c) => c.purpose === 'propose_hypotheses_fallback'));
+  const fallbackReason = (rep && rep.run_metadata && rep.run_metadata.llm_fallback_reason) || null;
   const statusLabel = ap ? approvalLabel(ap.status) : rep
     ? (rep.verdict === 'FALSE_ALARM' ? 'False alarm' : rep.status === 'INCONCLUSIVE' ? 'Inconclusive' : sentence(rep.status || rep.verdict))
     : sentence(inc.state || 'pending');
@@ -528,7 +540,12 @@ function renderDetail(id, data) {
     el('div', { class: 'page-head' },
       el('div', {}, el('h1', { text: title }), el('p', { class: 'sub', text: rep ? `Generated ${shortTime(rep.generated_at)}` : `Updated ${shortTime(inc.updated_at)}` })),
       el('span', { class: `pill ${statusClass}`, text: statusLabel })
-    )
+    ),
+    ...(fallback ? [el('div', { class: 'fallback-notice' },
+      el('strong', { text: 'Rule-based fallback used (no live AI diagnosis)' }),
+      el('span', { text: 'The live AI call failed and deterministic rules proposed the hypotheses. Confidence and recommendations are advisory only.' }),
+      ...(fallbackReason ? [el('span', { text: `Reason: ${fallbackReason}` })] : [])
+    )] : [])
   );
 
   if (!rep) {
