@@ -6,6 +6,8 @@ from typing import Any
 
 import aiosqlite
 
+from investigator.redaction import redact_obj
+
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS incidents (
   incident_id TEXT PRIMARY KEY,
@@ -60,6 +62,7 @@ class IncidentStore:
             await db.commit()
 
     async def upsert_incident(self, payload: dict[str, Any]) -> None:
+        payload = redact_obj(payload)
         async with aiosqlite.connect(self.path) as db:
             await db.execute(
                 """
@@ -109,6 +112,7 @@ class IncidentStore:
             return [json.loads(r[0]) for r in rows]
 
     async def save_run(self, payload: dict[str, Any]) -> None:
+        payload = redact_obj(payload)
         async with aiosqlite.connect(self.path) as db:
             await db.execute(
                 """
@@ -146,6 +150,7 @@ class IncidentStore:
             return [json.loads(r[0]) for r in rows]
 
     async def append_audit(self, *, ts: str, kind: str, payload: dict[str, Any], incident_id: str | None = None, run_id: str | None = None) -> None:
+        payload = redact_obj(payload)
         async with aiosqlite.connect(self.path) as db:
             await db.execute(
                 "INSERT INTO audit_log(ts, incident_id, run_id, kind, payload_json) VALUES(?,?,?,?,?)",
@@ -172,6 +177,7 @@ class IncidentStore:
             ]
 
     async def save_evidence(self, incident_id: str, payload: dict[str, Any]) -> None:
+        payload = redact_obj(payload)
         async with aiosqlite.connect(self.path) as db:
             await db.execute(
                 "INSERT OR REPLACE INTO evidence(evidence_id, incident_id, payload_json, created_at) VALUES(?,?,?,?)",

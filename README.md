@@ -136,6 +136,27 @@ Alertmanager 9093, Loki 3100, Grafana 3000, Airflow 8080, Change log 8103,
 Source API 8101, Serving API 8102, Gateway 8090, Warehouse 5432. Full table in
 [docs/RUNBOOK.md](docs/RUNBOOK.md#first-run--full-demo).
 
+### Access control (bearer tokens)
+
+The investigator API and UI are protected by bearer tokens read from `.env`
+only (never in code):
+
+- `API_AUTH_TOKEN` — protects the investigator API and UI. When set, every
+  API/UI request (except `/health`) must include `Authorization: Bearer <token>`.
+- `WEBHOOK_TOKEN` — protects `POST /webhook/alertmanager`. The alert-relay
+  forwards alerts with this token; missing/wrong token gets `401`.
+
+Add them to `.env` (placeholders are in `.env.example`):
+
+```
+API_AUTH_TOKEN=<choose-a-token>
+WEBHOOK_TOKEN=<choose-a-token>
+```
+
+When unset, auth is disabled (local dev). The demo scripts wire both tokens
+through env vars, so `make demo` and `make demo-level2` work unchanged once
+`.env` defines them.
+
 ### Inject a fault / reset
 
 ```bash

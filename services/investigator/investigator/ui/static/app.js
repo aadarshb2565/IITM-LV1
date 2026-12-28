@@ -82,8 +82,92 @@ function card(title, body, headRight = null, hint = null) {
   return el('section', { class: 'card' }, head, el('div', { class: 'card-body' }, body));
 }
 
+/* ---------- UI auth (bearer token, session-side only, no accounts) ---------- */
+
+const AUTH_TOKEN_KEY = 'ii_auth_token';
+
+function getAuthToken() {
+  return sessionStorage.getItem(AUTH_TOKEN_KEY) || '';
+}
+
+function setAuthToken(token) {
+  if (token) sessionStorage.setItem(AUTH_TOKEN_KEY, token);
+  else sessionStorage.removeItem(AUTH_TOKEN_KEY);
+}
+
+function renderLogin() {
+  const body = el('div', {},
+    el('h2', { text: 'Sign in' }),
+    el('p', { class: 'cell-muted', text: 'Enter the investigator API bearer token to access the dashboard.' }),
+    el('div', { class: 'card', style: 'max-width:420px; margin:0 auto' },
+      el('div', { class: 'card-body', style: 'padding:16px' },
+        el('label', { class: 'kv-label', text: 'API bearer token' }),
+        el('input', {
+          id: 'auth-token-input',
+          class: 'input',
+          type: 'password',
+          placeholder: 'Bearer token',
+          autocomplete: 'current-password',
+        }),
+        el('div', { style: 'margin-top:12px; display:flex; gap:8px' },
+          el('button', { class: 'btn', id: 'auth-login-btn', text: 'Unlock dashboard' }),
+          el('button', { class: 'btn', id: 'auth-cancel-btn', text: 'Cancel', type: 'button', style: 'background:transparent; border-color:transparent; color:var(--muted)' }),
+        ),
+        el('div', { id: 'auth-error', class: 'cell-muted', style: 'margin-top:8px; color:var(--red); display:none' },
+          'Invalid token.'
+        ),
+      )
+    ),
+    el('p', { class: 'cell-muted', style: 'margin-top:10px; font-size:11.5px' },
+      'Token is kept session-only (sessionStorage). No accounts are stored; the agent still never applies changes.'
+    )
+  );
+  app.replaceChildren(
+    el('div', { class: 'page-head' },
+      el('div', {}, el('h1', { text: 'Incident Intelligence · Advisor' })),
+    ),
+    el('section', { class: 'card' },
+      el('div', { class: 'card-head' }, el('h2', { text: 'Sign in' })),
+      el('div', { class: 'card-body' }, body)
+    )
+  );
+  const input = document.getElementById('auth-token-input');
+  const error = document.getElementById('auth-error');
+  const loginBtn = document.getElementById('auth-login-btn');
+  const cancelBtn = document.getElementById('auth-cancel-btn');
+  const tryLogin = () => {
+    const token = input.value.trim();
+    if (!token) { error.style.display = 'block'; input.focus(); return; }
+    setAuthToken(token);
+    error.style.display = 'none';
+    route();
+  };
+  loginBtn.onclick = tryLogin;
+  cancelBtn.onclick = () => { input.value = ''; error.style.display = 'none'; input.focus(); };
+  input.onkeypress = (e) => { if (e.key === 'Enter') tryLogin(); };
+  input.focus();
+}
+
+function requireAuth() {
+  return !!getAuthToken();
+}
+
+function clearSessionAndLogin() {
+  clearAuthToken();
+  renderLogin();
+}
+
+/* ---------- API ---------- */
+
 async function api(path) {
-  const r = await fetch(path, { headers: { Accept: 'application/json' } });
+  const headers = { Accept: 'application/json' };
+  const token = getAuthToken();
+  if (token) headers['Authorization'] = `Bearer ${token}`;
+  const r = await fetch(path, { headers });
+  if (r.status === 401) {
+    clearSessionAndLogin();
+    throw new Error('unauthorized');
+  }
   if (!r.ok) throw new Error(`${path}: HTTP ${r.status}`);
   return r.json();
 }
@@ -515,8 +599,8 @@ function approvalLabel(status) {
 function renderApprovalPackage(id, ap) {
   if (!ap) return null;
   const exports = el('div', { class: 'export-actions' },
-    el('a', { class: 'btn', href: `/incidents/${encodeURIComponent(id)}/approval-package.md`, download: `approval_${id}.md`, text: 'Export markdown' }),
-    el('a', { class: 'btn', href: `/incidents/${encodeURIComponent(id)}/approval-package`, download: `approval_${id}.json`, text: 'Export JSON' })
+    el('a', { class: 'btn', href: '#', 'data-kind': 'md', 'data-id': id, text: 'Export markdown', onclick: exportApproval }),
+    el('a', { class: 'btn', href: '#', 'data-kind': 'json', 'data-id': id, text: 'Export JSON', onclick: exportApproval })
   );
   return sectionBlock('Approval package',
     el('div', {},
@@ -528,6 +612,31 @@ function renderApprovalPackage(id, ap) {
     ),
     exports
   );
+}
+
+async function exportApproval(e) {
+  e.preventDefault();
+  const btn = e.currentTarget;
+  const kind = btn.getAttribute('data-kind');
+  const id = btn.getAttribute('data-id');
+  const token = getAuthToken();
+  const headers = token ? { Authorization: `Bearer ${token}` } : {};
+  try {
+    const r = await fetch(`/incidents/${encodeURIComponent(id)}/approval-package.${kind}`, { headers });
+    if (r.status === 401) { clearSessionAndLogin(); return; }
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const blob = await r.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `approval_${id}.${kind === 'md' ? 'md' : 'json'}`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  } catch (err) {
+    alert('Export failed: ' + err.message);
+  }
 }
 
 function renderDetail(id, data) {
@@ -589,6 +698,10 @@ function navigate(path) {
 }
 
 async function route() {
+  if (!requireAuth()) {
+    renderLogin();
+    return;
+  }
   app.replaceChildren(el('div', { class: 'loading' }, el('span', { class: 'spinner' }), ' Loading…'));
   const m = location.pathname.match(/^\/ui\/incidents\/([^/]+)\/?$/);
   try {

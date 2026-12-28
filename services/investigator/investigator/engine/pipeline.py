@@ -953,15 +953,20 @@ class InvestigatorEngine:
         out.mkdir(parents=True, exist_ok=True)
         base = out / report.incident_id
         base.mkdir(parents=True, exist_ok=True)
-        (base / "report.json").write_text(report.model_dump_json(indent=2), encoding="utf-8")
+        # Redact secret-looking values before anything is persisted.
+        report_dict = redact_obj(json.loads(report.model_dump_json()))
+        run_dict = redact_obj(json.loads(run.model_dump_json()))
+        (base / "report.json").write_text(json.dumps(report_dict, indent=2), encoding="utf-8")
         (base / "trace.json").write_text(json.dumps({
-            "run": run.model_dump(), "decision_trace": run.decision_trace,
-            "tool_calls": [t.model_dump() for t in run.tool_calls], "llm_calls": [c.model_dump() for c in run.llm_calls],
+            "run": run_dict, "decision_trace": run.decision_trace,
+            "tool_calls": [redact_obj(t.model_dump()) for t in run.tool_calls],
+            "llm_calls": [redact_obj(c.model_dump()) for c in run.llm_calls],
         }, default=str, indent=2), encoding="utf-8")
         (base / "report.md").write_text(_render_markdown(report), encoding="utf-8")
         (base / "report.html").write_text(_render_html(report), encoding="utf-8")
         if report.remediation and report.approval_package:
-            (base / "approval_package.json").write_text(report.approval_package.model_dump_json(indent=2), encoding="utf-8")
+            approval_dict = redact_obj(json.loads(report.approval_package.model_dump_json()))
+            (base / "approval_package.json").write_text(json.dumps(approval_dict, indent=2), encoding="utf-8")
             (base / "approval_package.md").write_text(_render_approval_markdown(report), encoding="utf-8")
 
 

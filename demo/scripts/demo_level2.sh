@@ -15,6 +15,7 @@ AIRFLOW_PORT=${AIRFLOW_PORT:-8080}
 INVESTIGATOR_UI_PORT=${INVESTIGATOR_UI_PORT:-8088}
 SCENARIO=${SCENARIO:-dbt_sql_error}
 EXPECTED_ALERT=${EXPECTED_ALERT:-PipelineTaskFailed}
+API_AUTH_TOKEN=${API_AUTH_TOKEN:-}
 
 echo "==> Restoring healthy baseline"
 $DC run --rm injector python -m injector.cli reset
@@ -67,12 +68,17 @@ echo "==> Target snapshot before diagnosis: ${BEFORE}"
 
 echo "==> Waiting for ${EXPECTED_ALERT} -> diagnosis -> recommendation -> approval package"
 REPORT=""
+AUTH_HEADER=()
+if [ -n "$API_AUTH_TOKEN" ]; then
+  AUTH_HEADER=(-H "Authorization: Bearer ${API_AUTH_TOKEN}")
+fi
 for i in $(seq 1 100); do
-  REPORT=$(SINCE="$SINCE" EXPECTED_ALERT="$EXPECTED_ALERT" curl -sf "http://localhost:${INVESTIGATOR_UI_PORT}/incidents" | SINCE="$SINCE" EXPECTED_ALERT="$EXPECTED_ALERT" PORT="${INVESTIGATOR_UI_PORT}" python3 -c '
+  REPORT=$(SINCE="$SINCE" EXPECTED_ALERT="$EXPECTED_ALERT" curl -sf "${AUTH_HEADER[@]}" "http://localhost:${INVESTIGATOR_UI_PORT}/incidents" | SINCE="$SINCE" EXPECTED_ALERT="$EXPECTED_ALERT" PORT="${INVESTIGATOR_UI_PORT}" AUTH_TOKEN="${API_AUTH_TOKEN}" python3 -c '
 import json, os, sys, urllib.request
 base = "http://localhost:" + os.environ["PORT"]
 since = os.environ["SINCE"]
 expected = os.environ["EXPECTED_ALERT"]
+auth_token = os.environ.get("AUTH_TOKEN", "")
 items = [i for i in json.load(sys.stdin).get("items", []) if i.get("created_at", "") >= since]
 items.sort(key=lambda i: i.get("created_at", ""), reverse=True)
 for inc in items:
@@ -82,7 +88,11 @@ for inc in items:
         continue
     iid = inc["incident_id"]
     try:
-        with urllib.request.urlopen(f"{base}/incidents/{iid}/report", timeout=3) as r:
+        req = urllib.request.Request(
+            f"{base}/incidents/{iid}/report",
+            headers={"Authorization": f"Bearer {auth_token}"} if auth_token else {},
+        )
+        with urllib.request.urlopen(req, timeout=3) as r:
             d = json.load(r)
     except Exception:
         continue
