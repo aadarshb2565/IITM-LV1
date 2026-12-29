@@ -1,6 +1,6 @@
 {
   "declaration": "Incident Intelligence (incident agent for data pipelines) \u2014 usage declaration",
-  "generated_at": "2026-12-29T15:37:53.141480+00:00",
+  "generated_at": "2026-12-29T15:50:33.050440+00:00",
   "source": "investigator SQLite audit_log (read-only mount)",
   "audit_window": {
     "first_event": "2026-12-29T12:08:57.984231+00:00",

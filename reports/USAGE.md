@@ -1,6 +1,6 @@
 # Usage Declaration
 
-Generated: `2026-12-29T15:37:53.141480+00:00`
+Generated: `2026-12-29T15:50:33.050440+00:00`
 Source: `investigator SQLite audit_log (read-only mount)`
 Audit window: `2026-12-29T12:08:57.984231+00:00` → `2026-12-29T15:33:07.988934+00:00`
 
