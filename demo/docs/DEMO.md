@@ -16,7 +16,7 @@ Open the investigator UI: http://localhost:8088/
 LLM options (set in `.env` before `make demo-level2`; default is `mock` with no key):
 - Default: `LLM_PROVIDER=mock` — deterministic proposer + real checks/scoring.
 - OpenAI: `LLM_PROVIDER=openai`, `LLM_MODEL=gpt-4o-mini`, `OPENAI_API_KEY=...`
-- Gemini: `LLM_PROVIDER=gemini`, `LLM_MODEL=gemini-1.5-flash`, `GEMINI_API_KEY=...`
+- Gemini: `LLM_PROVIDER=gemini`, `LLM_MODEL=gemini-3.5-flash-lite`, `GEMINI_API_KEY=...`
 - Ollama (local): `LLM_PROVIDER=ollama`, `LLM_MODEL=llama3.1:8b`, `OLLAMA_BASE_URL=http://host.docker.internal:11434`
 - Anthropic (optional): `LLM_PROVIDER=anthropic`, `LLM_MODEL=claude-sonnet-4-5`, `ANTHROPIC_API_KEY=...`
 

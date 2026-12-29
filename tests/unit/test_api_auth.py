@@ -3,11 +3,8 @@
 import os
 from unittest.mock import AsyncMock
 
-# Point startup validation at the complete product config (the demo tools
-# container's CONFIG_DIR points at demo/config, which only holds the two
-# demo-specific override files).
-os.environ["CONFIG_DIR"] = "/workspace/config"
-
+# Point startup validation at the product config (set by test_local.sh via CONFIG_DIR,
+# or by docker-compose in CI).
 import investigator.api.main as api_mod
 from fastapi.testclient import TestClient
 from investigator.api.main import app

@@ -25,7 +25,7 @@ cp .env.example .env
 ```text
 GEMINI_API_KEY=<your Gemini API key>
 LLM_PROVIDER=gemini
-LLM_MODEL=gemini-1.5-flash
+LLM_MODEL=gemini-3.5-flash-lite
 ```
 
 The key name and base URL match `.env.example` exactly (`GEMINI_API_KEY`,

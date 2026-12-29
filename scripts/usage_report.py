@@ -56,8 +56,16 @@ def main() -> None:
         json.dumps({"temperature": m.get("temperature"), "max_tokens": m.get("max_tokens"), "seed": m.get("seed")}, sort_keys=True)
         for m in llm_calls
     })
-    input_tokens = sum(int(m.get("input_tokens") or 0) for m in llm_calls)
-    output_tokens = sum(int(m.get("output_tokens") or 0) for m in llm_calls)
+    input_tokens = sum(
+        int(m.get("input_tokens") or 0)
+        for m in llm_calls
+        if str(m.get("input_tokens") or "").isdigit()
+    )
+    output_tokens = sum(
+        int(m.get("output_tokens") or 0)
+        for m in llm_calls
+        if str(m.get("output_tokens") or "").isdigit()
+    )
     ts_values = [str(r["ts"]) for r in audit_rows if r["ts"]]
     report = {
         "declaration": "Incident Intelligence (incident agent for data pipelines) — usage declaration",

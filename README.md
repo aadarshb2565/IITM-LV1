@@ -125,7 +125,7 @@ Default is **no API key** (`LLM_PROVIDER=mock`). The investigator still runs rea
 To use a real model, set these in `.env` (credentials are used by `gateway`, not exposed to the investigator):
 
 - **OpenAI:** `LLM_PROVIDER=openai`, `LLM_MODEL=gpt-4o-mini`, `OPENAI_API_KEY=...`
-- **Gemini:** `LLM_PROVIDER=gemini`, `LLM_MODEL=gemini-1.5-flash`, `GEMINI_API_KEY=...`
+- **Gemini:** `LLM_PROVIDER=gemini`, `LLM_MODEL=gemini-3.5-flash-lite`, `GEMINI_API_KEY=...`
 - **Ollama (local, no key):** `LLM_PROVIDER=ollama`, `LLM_MODEL=llama3.1:8b`, `OLLAMA_BASE_URL=http://host.docker.internal:11434`
 - **Anthropic (optional):** `LLM_PROVIDER=anthropic`, `LLM_MODEL=claude-sonnet-4-5`, `ANTHROPIC_API_KEY=...`
 

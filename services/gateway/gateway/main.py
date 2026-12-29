@@ -110,13 +110,28 @@ async def _llm_post(
     try:
         async with _client(timeout=timeout) as c:
             return await c.post(url, headers=headers, json=payload, params=params)
-    except httpx.HTTPError as e:
-        status = 504 if isinstance(e, httpx.TimeoutException) else 502
+    except httpx.HTTPStatusError as e:
+        # Upstream returned an HTTP error response - propagate the status code
+        status = e.response.status_code
         reason = _redact_reason(str(e))
         logger.warning("upstream llm failed: status=%s reason=%s", status, reason)
         raise HTTPException(
             status_code=status,
             detail={"message": "llm error", "upstream_status": status, "reason": reason},
+        ) from e
+    except httpx.TimeoutException as e:
+        reason = _redact_reason(str(e))
+        logger.warning("upstream llm failed: status=504 reason=%s", reason)
+        raise HTTPException(
+            status_code=504,
+            detail={"message": "llm error", "upstream_status": 504, "reason": reason},
+        ) from e
+    except httpx.TransportError as e:
+        reason = _redact_reason(str(e))
+        logger.warning("upstream llm failed: status=502 reason=%s", reason)
+        raise HTTPException(
+            status_code=502,
+            detail={"message": "llm error", "upstream_status": 502, "reason": reason},
         ) from e
 
 

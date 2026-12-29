@@ -25,6 +25,23 @@ WAREHOUSE_RO_DSN = os.environ.get(
 )
 
 
+def load_compose_config() -> dict[str, Any]:
+    """Load and merge product core and demo compose files."""
+    from pathlib import Path
+
+    with open("docker-compose.yml", encoding="utf-8") as f:
+        compose = yaml.safe_load(f)
+    demo_path = Path("demo/docker-compose.yml")
+    if demo_path.exists():
+        with open(demo_path, encoding="utf-8") as f:
+            demo = yaml.safe_load(f)
+        if demo:
+            for section in ("services", "networks", "volumes"):
+                if section in demo:
+                    compose.setdefault(section, {}).update(demo[section])
+    return compose
+
+
 def _headers() -> dict[str, str]:
     """Auth headers for investigator API calls (empty when auth is disabled)."""
     h: dict[str, str] = {}
@@ -199,8 +216,7 @@ def test_05_test_live_readonly_enforcement_and_network_isolation():
     # Investigator network topology: isolated bridge, no masquerade, investigator only on that network,
     # no Docker socket and no credentials in its environment. Runtime reachability is checked by the
     # `netprobe` container (attached only to investigator_net) in `make test-e2e`.
-    with open("docker-compose.yml", encoding="utf-8") as f:
-        compose = yaml.safe_load(f)
+    compose = load_compose_config()
     inv = compose["services"]["investigator"]
     assert "/var/run/docker.sock" not in " ".join(inv.get("volumes", []))
     assert inv["networks"] == ["investigator_net"]
