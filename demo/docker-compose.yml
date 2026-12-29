@@ -63,7 +63,7 @@ services:
     build:
       dockerfile: demo/tools/Dockerfile
     environment:
-      CONFIG_DIR: /workspace/demo/config
+      CONFIG_DIR: /workspace/config
       KNOWLEDGE_DIR: /workspace/demo/knowledge
       TOPOLOGY_PATH: /workspace/demo/config/topology.yaml
       ARCHITECTURE_PATH: /workspace/demo/config/architecture.md
