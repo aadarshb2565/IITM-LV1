@@ -1,58 +1,63 @@
 {
-  "total_runs": 20,
+  "total_runs": 9,
   "by_method": {
     "A_logs_prompt": {
-      "n": 20,
-      "verdict_accuracy": 0.8,
+      "n": 9,
+      "verdict_accuracy": 0.0,
       "false_alarm_rate": 0.0,
-      "domain_accuracy": 0.6,
-      "component_accuracy": 0.4,
+      "domain_accuracy": 0.0,
+      "component_accuracy": 0.0,
       "correct_abstentions": 0,
       "confident_but_wrong": 0,
-      "mean_latency_s": 0.09,
+      "wrong_predictions": 0,
+      "errors": 9,
+      "timeouts": 0,
+      "mean_latency_s": null,
       "calibration_buckets": {
-        "0.6-0.8": {
-          "count": 20,
-          "correct": 16
+        "0.0-0.4": {
+          "count": 9,
+          "correct": 0
         }
       }
     },
     "B_retrieval_prompt": {
-      "n": 20,
-      "verdict_accuracy": 0.8,
+      "n": 9,
+      "verdict_accuracy": 0.0,
       "false_alarm_rate": 0.0,
-      "domain_accuracy": 0.6,
-      "component_accuracy": 0.4,
+      "domain_accuracy": 0.0,
+      "component_accuracy": 0.0,
       "correct_abstentions": 0,
       "confident_but_wrong": 0,
-      "mean_latency_s": 0.1,
+      "wrong_predictions": 0,
+      "errors": 9,
+      "timeouts": 0,
+      "mean_latency_s": null,
       "calibration_buckets": {
-        "0.6-0.8": {
-          "count": 20,
-          "correct": 16
+        "0.0-0.4": {
+          "count": 9,
+          "correct": 0
         }
       }
     },
     "C_full_agent": {
-      "n": 20,
-      "verdict_accuracy": 0.6,
+      "n": 9,
+      "verdict_accuracy": 0.7778,
       "false_alarm_rate": 0.0,
-      "domain_accuracy": 0.4,
-      "component_accuracy": 0.4,
-      "correct_abstentions": 2,
+      "domain_accuracy": 0.7778,
+      "component_accuracy": 0.6667,
+      "correct_abstentions": 1,
       "confident_but_wrong": 0,
-      "mean_latency_s": 150.59,
+      "wrong_predictions": 5,
+      "errors": 0,
+      "timeouts": 0,
+      "mean_latency_s": 64.67,
       "calibration_buckets": {
         "0.4-0.6": {
-          "count": 6,
-          "correct": 6
+          "count": 3,
+          "correct": 3
         },
         "0.0-0.4": {
-          "count": 10,
-          "correct": 2
-        },
-        "0.6-0.8": {
-          "count": 4,
+          "count": 6,
           "correct": 4
         }
       }
@@ -61,112 +66,122 @@
   "by_split": {
     "tuning": {
       "A_logs_prompt": {
-        "n": 12,
-        "verdict_accuracy": 0.8333,
+        "n": 6,
+        "verdict_accuracy": 0.0,
         "false_alarm_rate": 0.0,
-        "domain_accuracy": 0.5,
-        "component_accuracy": 0.3333,
+        "domain_accuracy": 0.0,
+        "component_accuracy": 0.0,
         "correct_abstentions": 0,
         "confident_but_wrong": 0,
-        "mean_latency_s": 0.09,
+        "wrong_predictions": 0,
+        "errors": 6,
+        "timeouts": 0,
+        "mean_latency_s": null,
         "calibration_buckets": {
-          "0.6-0.8": {
-            "count": 12,
-            "correct": 10
+          "0.0-0.4": {
+            "count": 6,
+            "correct": 0
           }
         }
       },
       "B_retrieval_prompt": {
-        "n": 12,
-        "verdict_accuracy": 0.8333,
+        "n": 6,
+        "verdict_accuracy": 0.0,
         "false_alarm_rate": 0.0,
-        "domain_accuracy": 0.5,
-        "component_accuracy": 0.3333,
+        "domain_accuracy": 0.0,
+        "component_accuracy": 0.0,
         "correct_abstentions": 0,
         "confident_but_wrong": 0,
-        "mean_latency_s": 0.1,
+        "wrong_predictions": 0,
+        "errors": 6,
+        "timeouts": 0,
+        "mean_latency_s": null,
         "calibration_buckets": {
-          "0.6-0.8": {
-            "count": 12,
-            "correct": 10
+          "0.0-0.4": {
+            "count": 6,
+            "correct": 0
           }
         }
       },
       "C_full_agent": {
-        "n": 12,
-        "verdict_accuracy": 0.5833,
+        "n": 6,
+        "verdict_accuracy": 0.8333,
         "false_alarm_rate": 0.0,
-        "domain_accuracy": 0.25,
-        "component_accuracy": 0.25,
+        "domain_accuracy": 0.6667,
+        "component_accuracy": 0.5,
         "correct_abstentions": 0,
         "confident_but_wrong": 0,
-        "mean_latency_s": 147.19,
+        "wrong_predictions": 4,
+        "errors": 0,
+        "timeouts": 0,
+        "mean_latency_s": 60.32,
         "calibration_buckets": {
           "0.4-0.6": {
-            "count": 5,
-            "correct": 5
-          },
-          "0.0-0.4": {
-            "count": 5,
-            "correct": 0
-          },
-          "0.6-0.8": {
             "count": 2,
             "correct": 2
+          },
+          "0.0-0.4": {
+            "count": 4,
+            "correct": 3
           }
         }
       }
     },
     "held_out": {
       "A_logs_prompt": {
-        "n": 8,
-        "verdict_accuracy": 0.75,
+        "n": 3,
+        "verdict_accuracy": 0.0,
         "false_alarm_rate": 0.0,
-        "domain_accuracy": 0.75,
-        "component_accuracy": 0.5,
+        "domain_accuracy": 0.0,
+        "component_accuracy": 0.0,
         "correct_abstentions": 0,
         "confident_but_wrong": 0,
-        "mean_latency_s": 0.08,
+        "wrong_predictions": 0,
+        "errors": 3,
+        "timeouts": 0,
+        "mean_latency_s": null,
         "calibration_buckets": {
-          "0.6-0.8": {
-            "count": 8,
-            "correct": 6
+          "0.0-0.4": {
+            "count": 3,
+            "correct": 0
           }
         }
       },
       "B_retrieval_prompt": {
-        "n": 8,
-        "verdict_accuracy": 0.75,
+        "n": 3,
+        "verdict_accuracy": 0.0,
         "false_alarm_rate": 0.0,
-        "domain_accuracy": 0.75,
-        "component_accuracy": 0.5,
+        "domain_accuracy": 0.0,
+        "component_accuracy": 0.0,
         "correct_abstentions": 0,
         "confident_but_wrong": 0,
-        "mean_latency_s": 0.1,
+        "wrong_predictions": 0,
+        "errors": 3,
+        "timeouts": 0,
+        "mean_latency_s": null,
         "calibration_buckets": {
-          "0.6-0.8": {
-            "count": 8,
-            "correct": 6
+          "0.0-0.4": {
+            "count": 3,
+            "correct": 0
           }
         }
       },
       "C_full_agent": {
-        "n": 8,
-        "verdict_accuracy": 0.625,
+        "n": 3,
+        "verdict_accuracy": 0.6667,
         "false_alarm_rate": 0.0,
-        "domain_accuracy": 0.625,
-        "component_accuracy": 0.625,
-        "correct_abstentions": 2,
+        "domain_accuracy": 1.0,
+        "component_accuracy": 1.0,
+        "correct_abstentions": 1,
         "confident_but_wrong": 0,
-        "mean_latency_s": 155.68,
+        "wrong_predictions": 1,
+        "errors": 0,
+        "timeouts": 0,
+        "mean_latency_s": 73.37,
         "calibration_buckets": {
           "0.0-0.4": {
-            "count": 5,
-            "correct": 2
-          },
-          "0.6-0.8": {
             "count": 2,
-            "correct": 2
+            "correct": 1
           },
           "0.4-0.6": {
             "count": 1,
@@ -183,175 +198,90 @@
       "expected": "REAL",
       "actual": "REAL",
       "status": "DIAGNOSED",
-      "confidence": 0.594299,
+      "outcome": "ok",
+      "confidence": 0.474392,
       "verdict_ok": true,
       "domain_ok": true,
-      "component_ok": true
-    },
-    {
-      "scenario": "dbt_sql_error",
-      "split": "tuning",
-      "expected": "REAL",
-      "actual": null,
-      "status": "error",
-      "confidence": 0.0,
-      "verdict_ok": false,
-      "domain_ok": false,
-      "component_ok": false
+      "component_ok": true,
+      "error": null
     },
     {
       "scenario": "source_outage",
       "split": "tuning",
       "expected": "REAL",
-      "actual": null,
-      "status": "error",
-      "confidence": 0.0,
-      "verdict_ok": false,
-      "domain_ok": false,
-      "component_ok": false
-    },
-    {
-      "scenario": "source_outage",
-      "split": "tuning",
-      "expected": "REAL",
-      "actual": null,
-      "status": "error",
-      "confidence": 0.0,
-      "verdict_ok": false,
-      "domain_ok": false,
-      "component_ok": false
+      "actual": "REAL",
+      "status": "DIAGNOSED",
+      "outcome": "ok",
+      "confidence": 0.469485,
+      "verdict_ok": true,
+      "domain_ok": true,
+      "component_ok": true,
+      "error": null
     },
     {
       "scenario": "schema_drift",
       "split": "tuning",
       "expected": "REAL",
       "actual": "REAL",
-      "status": "DIAGNOSED",
-      "confidence": 0.596827,
+      "status": "INCONCLUSIVE",
+      "outcome": "wrong_prediction",
+      "confidence": 0.041364,
       "verdict_ok": true,
       "domain_ok": false,
-      "component_ok": false
-    },
-    {
-      "scenario": "schema_drift",
-      "split": "tuning",
-      "expected": "REAL",
-      "actual": "REAL",
-      "status": "DIAGNOSED",
-      "confidence": 0.596827,
-      "verdict_ok": true,
-      "domain_ok": false,
-      "component_ok": false
+      "component_ok": false,
+      "error": "domain expected=['schema_or_contract_change'] actual=['other', 'pipeline_failure']; component expected=raw_orders actual=unknown"
     },
     {
       "scenario": "bad_data",
       "split": "tuning",
       "expected": "REAL",
       "actual": "REAL",
-      "status": "DIAGNOSED",
-      "confidence": 0.547341,
+      "status": "INCONCLUSIVE",
+      "outcome": "wrong_prediction",
+      "confidence": 0.041364,
       "verdict_ok": true,
       "domain_ok": false,
-      "component_ok": false
+      "component_ok": false,
+      "error": "domain expected=['bad_source_data'] actual=['other', 'pipeline_failure']; component expected=raw_orders actual=unknown"
     },
     {
-      "scenario": "bad_data",
+      "scenario": "freshness_staleness",
       "split": "tuning",
       "expected": "REAL",
       "actual": "REAL",
-      "status": "DIAGNOSED",
-      "confidence": 0.547341,
+      "status": "INCONCLUSIVE",
+      "outcome": "wrong_prediction",
+      "confidence": 0.039598,
       "verdict_ok": true,
-      "domain_ok": false,
-      "component_ok": false
-    },
-    {
-      "scenario": "freshness_staleness",
-      "split": "tuning",
-      "expected": "REAL",
-      "actual": null,
-      "status": "error",
-      "confidence": 0.0,
-      "verdict_ok": false,
-      "domain_ok": false,
-      "component_ok": false
-    },
-    {
-      "scenario": "freshness_staleness",
-      "split": "tuning",
-      "expected": "REAL",
-      "actual": null,
-      "status": "error",
-      "confidence": 0.0,
-      "verdict_ok": false,
-      "domain_ok": false,
-      "component_ok": false
+      "domain_ok": true,
+      "component_ok": false,
+      "error": "component expected=airflow_scheduler actual=unknown"
     },
     {
       "scenario": "false_alarm_metric_blip",
       "split": "tuning",
       "expected": "FALSE_ALARM",
-      "actual": "FALSE_ALARM",
-      "status": "DIAGNOSED",
-      "confidence": 0.6,
-      "verdict_ok": true,
-      "domain_ok": true,
-      "component_ok": true
-    },
-    {
-      "scenario": "false_alarm_metric_blip",
-      "split": "tuning",
-      "expected": "FALSE_ALARM",
-      "actual": "FALSE_ALARM",
-      "status": "DIAGNOSED",
-      "confidence": 0.6,
-      "verdict_ok": true,
-      "domain_ok": true,
-      "component_ok": true
-    },
-    {
-      "scenario": "storage_unavailable",
-      "split": "held_out",
-      "expected": "REAL",
-      "actual": null,
-      "status": "error",
-      "confidence": 0.0,
+      "actual": "REAL",
+      "status": "INCONCLUSIVE",
+      "outcome": "wrong_prediction",
+      "confidence": 0.089177,
       "verdict_ok": false,
-      "domain_ok": false,
-      "component_ok": false
-    },
-    {
-      "scenario": "storage_unavailable",
-      "split": "held_out",
-      "expected": "REAL",
-      "actual": null,
-      "status": "error",
-      "confidence": 0.0,
-      "verdict_ok": false,
-      "domain_ok": false,
-      "component_ok": false
+      "domain_ok": true,
+      "component_ok": true,
+      "error": "verdict expected=FALSE_ALARM actual=REAL"
     },
     {
       "scenario": "false_alarm_config_touch",
       "split": "held_out",
       "expected": "FALSE_ALARM",
-      "actual": "FALSE_ALARM",
-      "status": "DIAGNOSED",
-      "confidence": 0.6,
-      "verdict_ok": true,
+      "actual": "REAL",
+      "status": "INCONCLUSIVE",
+      "outcome": "wrong_prediction",
+      "confidence": 0.039598,
+      "verdict_ok": false,
       "domain_ok": true,
-      "component_ok": true
-    },
-    {
-      "scenario": "false_alarm_config_touch",
-      "split": "held_out",
-      "expected": "FALSE_ALARM",
-      "actual": "FALSE_ALARM",
-      "status": "DIAGNOSED",
-      "confidence": 0.6,
-      "verdict_ok": true,
-      "domain_ok": true,
-      "component_ok": true
+      "component_ok": true,
+      "error": "verdict expected=FALSE_ALARM actual=REAL"
     },
     {
       "scenario": "red_herring_then_dbt_error",
@@ -359,21 +289,12 @@
       "expected": "REAL",
       "actual": "REAL",
       "status": "DIAGNOSED",
-      "confidence": 0.594299,
+      "outcome": "ok",
+      "confidence": 0.474392,
       "verdict_ok": true,
       "domain_ok": true,
-      "component_ok": true
-    },
-    {
-      "scenario": "red_herring_then_dbt_error",
-      "split": "held_out",
-      "expected": "REAL",
-      "actual": null,
-      "status": "error",
-      "confidence": 0.0,
-      "verdict_ok": false,
-      "domain_ok": false,
-      "component_ok": false
+      "component_ok": true,
+      "error": null
     },
     {
       "scenario": "ambiguous_inconclusive",
@@ -381,166 +302,260 @@
       "expected": "REAL",
       "actual": "REAL",
       "status": "INCONCLUSIVE",
-      "confidence": 0.247587,
+      "outcome": "ok",
+      "confidence": 0.349658,
       "verdict_ok": true,
       "domain_ok": true,
-      "component_ok": true
-    },
-    {
-      "scenario": "ambiguous_inconclusive",
-      "split": "held_out",
-      "expected": "REAL",
-      "actual": "REAL",
-      "status": "INCONCLUSIVE",
-      "confidence": 0.247587,
-      "verdict_ok": true,
-      "domain_ok": true,
-      "component_ok": true
+      "component_ok": true,
+      "error": null
     }
   ],
   "failures": [
     {
       "scenario": "dbt_sql_error",
-      "method": "C_full_agent",
+      "method": "A_logs_prompt",
       "expected": "REAL",
-      "actual": null,
-      "status": null,
-      "confidence": null
+      "actual": "ERROR",
+      "status": "error",
+      "outcome": "error",
+      "confidence": 0.0,
+      "error": "HTTPStatusError: Server error '502 Bad Gateway' for url 'http://gateway:8090/llm/complete'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/502"
+    },
+    {
+      "scenario": "dbt_sql_error",
+      "method": "B_retrieval_prompt",
+      "expected": "REAL",
+      "actual": "ERROR",
+      "status": "error",
+      "outcome": "error",
+      "confidence": 0.0,
+      "error": "HTTPStatusError: Server error '502 Bad Gateway' for url 'http://gateway:8090/llm/complete'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/502"
     },
     {
       "scenario": "source_outage",
-      "method": "C_full_agent",
+      "method": "A_logs_prompt",
       "expected": "REAL",
-      "actual": null,
-      "status": null,
-      "confidence": null
+      "actual": "ERROR",
+      "status": "error",
+      "outcome": "error",
+      "confidence": 0.0,
+      "error": "HTTPStatusError: Server error '502 Bad Gateway' for url 'http://gateway:8090/llm/complete'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/502"
     },
     {
       "scenario": "source_outage",
+      "method": "B_retrieval_prompt",
+      "expected": "REAL",
+      "actual": "ERROR",
+      "status": "error",
+      "outcome": "error",
+      "confidence": 0.0,
+      "error": "HTTPStatusError: Server error '502 Bad Gateway' for url 'http://gateway:8090/llm/complete'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/502"
+    },
+    {
+      "scenario": "schema_drift",
+      "method": "A_logs_prompt",
+      "expected": "REAL",
+      "actual": "ERROR",
+      "status": "error",
+      "outcome": "error",
+      "confidence": 0.0,
+      "error": "HTTPStatusError: Server error '502 Bad Gateway' for url 'http://gateway:8090/llm/complete'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/502"
+    },
+    {
+      "scenario": "schema_drift",
+      "method": "B_retrieval_prompt",
+      "expected": "REAL",
+      "actual": "ERROR",
+      "status": "error",
+      "outcome": "error",
+      "confidence": 0.0,
+      "error": "HTTPStatusError: Server error '502 Bad Gateway' for url 'http://gateway:8090/llm/complete'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/502"
+    },
+    {
+      "scenario": "schema_drift",
       "method": "C_full_agent",
       "expected": "REAL",
-      "actual": null,
-      "status": null,
-      "confidence": null
+      "actual": "REAL",
+      "status": "INCONCLUSIVE",
+      "outcome": "wrong_prediction",
+      "confidence": 0.041364,
+      "error": "domain expected=['schema_or_contract_change'] actual=['other', 'pipeline_failure']; component expected=raw_orders actual=unknown"
+    },
+    {
+      "scenario": "bad_data",
+      "method": "A_logs_prompt",
+      "expected": "REAL",
+      "actual": "ERROR",
+      "status": "error",
+      "outcome": "error",
+      "confidence": 0.0,
+      "error": "HTTPStatusError: Server error '502 Bad Gateway' for url 'http://gateway:8090/llm/complete'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/502"
+    },
+    {
+      "scenario": "bad_data",
+      "method": "B_retrieval_prompt",
+      "expected": "REAL",
+      "actual": "ERROR",
+      "status": "error",
+      "outcome": "error",
+      "confidence": 0.0,
+      "error": "HTTPStatusError: Server error '502 Bad Gateway' for url 'http://gateway:8090/llm/complete'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/502"
+    },
+    {
+      "scenario": "bad_data",
+      "method": "C_full_agent",
+      "expected": "REAL",
+      "actual": "REAL",
+      "status": "INCONCLUSIVE",
+      "outcome": "wrong_prediction",
+      "confidence": 0.041364,
+      "error": "domain expected=['bad_source_data'] actual=['other', 'pipeline_failure']; component expected=raw_orders actual=unknown"
+    },
+    {
+      "scenario": "freshness_staleness",
+      "method": "A_logs_prompt",
+      "expected": "REAL",
+      "actual": "ERROR",
+      "status": "error",
+      "outcome": "error",
+      "confidence": 0.0,
+      "error": "HTTPStatusError: Server error '502 Bad Gateway' for url 'http://gateway:8090/llm/complete'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/502"
+    },
+    {
+      "scenario": "freshness_staleness",
+      "method": "B_retrieval_prompt",
+      "expected": "REAL",
+      "actual": "ERROR",
+      "status": "error",
+      "outcome": "error",
+      "confidence": 0.0,
+      "error": "HTTPStatusError: Server error '502 Bad Gateway' for url 'http://gateway:8090/llm/complete'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/502"
     },
     {
       "scenario": "freshness_staleness",
       "method": "C_full_agent",
       "expected": "REAL",
-      "actual": null,
-      "status": null,
-      "confidence": null
+      "actual": "REAL",
+      "status": "INCONCLUSIVE",
+      "outcome": "wrong_prediction",
+      "confidence": 0.039598,
+      "error": "component expected=airflow_scheduler actual=unknown"
     },
     {
-      "scenario": "freshness_staleness",
+      "scenario": "false_alarm_metric_blip",
+      "method": "A_logs_prompt",
+      "expected": "FALSE_ALARM",
+      "actual": "ERROR",
+      "status": "error",
+      "outcome": "error",
+      "confidence": 0.0,
+      "error": "HTTPStatusError: Server error '502 Bad Gateway' for url 'http://gateway:8090/llm/complete'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/502"
+    },
+    {
+      "scenario": "false_alarm_metric_blip",
+      "method": "B_retrieval_prompt",
+      "expected": "FALSE_ALARM",
+      "actual": "ERROR",
+      "status": "error",
+      "outcome": "error",
+      "confidence": 0.0,
+      "error": "HTTPStatusError: Server error '502 Bad Gateway' for url 'http://gateway:8090/llm/complete'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/502"
+    },
+    {
+      "scenario": "false_alarm_metric_blip",
       "method": "C_full_agent",
-      "expected": "REAL",
-      "actual": null,
-      "status": null,
-      "confidence": null
+      "expected": "FALSE_ALARM",
+      "actual": "REAL",
+      "status": "INCONCLUSIVE",
+      "outcome": "wrong_prediction",
+      "confidence": 0.089177,
+      "error": "verdict expected=FALSE_ALARM actual=REAL"
     },
     {
-      "scenario": "false_alarm_metric_blip",
+      "scenario": "false_alarm_config_touch",
       "method": "A_logs_prompt",
       "expected": "FALSE_ALARM",
-      "actual": "REAL",
-      "status": null,
-      "confidence": 0.6
+      "actual": "ERROR",
+      "status": "error",
+      "outcome": "error",
+      "confidence": 0.0,
+      "error": "HTTPStatusError: Server error '502 Bad Gateway' for url 'http://gateway:8090/llm/complete'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/502"
     },
     {
-      "scenario": "false_alarm_metric_blip",
+      "scenario": "false_alarm_config_touch",
       "method": "B_retrieval_prompt",
       "expected": "FALSE_ALARM",
-      "actual": "REAL",
-      "status": null,
-      "confidence": 0.6
+      "actual": "ERROR",
+      "status": "error",
+      "outcome": "error",
+      "confidence": 0.0,
+      "error": "HTTPStatusError: Server error '502 Bad Gateway' for url 'http://gateway:8090/llm/complete'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/502"
     },
     {
-      "scenario": "false_alarm_metric_blip",
-      "method": "A_logs_prompt",
-      "expected": "FALSE_ALARM",
-      "actual": "REAL",
-      "status": null,
-      "confidence": 0.6
-    },
-    {
-      "scenario": "false_alarm_metric_blip",
-      "method": "B_retrieval_prompt",
-      "expected": "FALSE_ALARM",
-      "actual": "REAL",
-      "status": null,
-      "confidence": 0.6
-    },
-    {
-      "scenario": "storage_unavailable",
+      "scenario": "false_alarm_config_touch",
       "method": "C_full_agent",
-      "expected": "REAL",
-      "actual": null,
-      "status": null,
-      "confidence": null
-    },
-    {
-      "scenario": "storage_unavailable",
-      "method": "C_full_agent",
-      "expected": "REAL",
-      "actual": null,
-      "status": null,
-      "confidence": null
-    },
-    {
-      "scenario": "false_alarm_config_touch",
-      "method": "A_logs_prompt",
       "expected": "FALSE_ALARM",
       "actual": "REAL",
-      "status": null,
-      "confidence": 0.6
-    },
-    {
-      "scenario": "false_alarm_config_touch",
-      "method": "B_retrieval_prompt",
-      "expected": "FALSE_ALARM",
-      "actual": "REAL",
-      "status": null,
-      "confidence": 0.6
-    },
-    {
-      "scenario": "false_alarm_config_touch",
-      "method": "A_logs_prompt",
-      "expected": "FALSE_ALARM",
-      "actual": "REAL",
-      "status": null,
-      "confidence": 0.6
-    },
-    {
-      "scenario": "false_alarm_config_touch",
-      "method": "B_retrieval_prompt",
-      "expected": "FALSE_ALARM",
-      "actual": "REAL",
-      "status": null,
-      "confidence": 0.6
+      "status": "INCONCLUSIVE",
+      "outcome": "wrong_prediction",
+      "confidence": 0.039598,
+      "error": "verdict expected=FALSE_ALARM actual=REAL"
     },
     {
       "scenario": "red_herring_then_dbt_error",
-      "method": "C_full_agent",
+      "method": "A_logs_prompt",
       "expected": "REAL",
-      "actual": null,
-      "status": null,
-      "confidence": null
+      "actual": "ERROR",
+      "status": "error",
+      "outcome": "error",
+      "confidence": 0.0,
+      "error": "HTTPStatusError: Server error '502 Bad Gateway' for url 'http://gateway:8090/llm/complete'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/502"
+    },
+    {
+      "scenario": "red_herring_then_dbt_error",
+      "method": "B_retrieval_prompt",
+      "expected": "REAL",
+      "actual": "ERROR",
+      "status": "error",
+      "outcome": "error",
+      "confidence": 0.0,
+      "error": "HTTPStatusError: Server error '502 Bad Gateway' for url 'http://gateway:8090/llm/complete'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/502"
+    },
+    {
+      "scenario": "ambiguous_inconclusive",
+      "method": "A_logs_prompt",
+      "expected": "REAL",
+      "actual": "ERROR",
+      "status": "error",
+      "outcome": "error",
+      "confidence": 0.0,
+      "error": "HTTPStatusError: Server error '502 Bad Gateway' for url 'http://gateway:8090/llm/complete'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/502"
+    },
+    {
+      "scenario": "ambiguous_inconclusive",
+      "method": "B_retrieval_prompt",
+      "expected": "REAL",
+      "actual": "ERROR",
+      "status": "error",
+      "outcome": "error",
+      "confidence": 0.0,
+      "error": "HTTPStatusError: Server error '502 Bad Gateway' for url 'http://gateway:8090/llm/complete'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/502"
     }
   ],
   "meta": {
-    "generated_at": "2026-12-25T09:40:30.505185+00:00",
-    "provider": "mock",
-    "model": "mock-deterministic",
+    "generated_at": "2026-12-29T13:50:24.311009+00:00",
+    "provider": "gemini",
+    "model": "gemini-3.6-flash",
     "temperature": 0.0,
     "seed": "API has no seed parameter / not set",
     "prompt_versions": {
       "propose_hypotheses": "v1",
       "refine_hypotheses": "v1",
-      "summarize_report": "v1"
+      "summarize_report": "v1",
+      "propose_fix": "v1"
     },
     "scoring_version": 2,
-    "repeats": 2,
+    "repeats": 1,
     "tuning_scenarios": [
       "dbt_sql_error",
       "source_outage",
@@ -550,7 +565,6 @@
       "false_alarm_metric_blip"
     ],
     "held_out_scenarios": [
-      "storage_unavailable",
       "false_alarm_config_touch",
       "red_herring_then_dbt_error",
       "ambiguous_inconclusive"
