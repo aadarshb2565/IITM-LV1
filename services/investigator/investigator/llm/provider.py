@@ -258,6 +258,45 @@ def _mock_response(user: str) -> str:
 
     # Fix-proposal context: the LLM is asked to recommend a fix, not hypotheses.
     if "top_hypothesis" in ctx:
+        evidence = ctx.get("evidence") or []
+        has_code_diff = any(str(e.get("kind")) == "code_diff_correlation" for e in evidence)
+        top = ctx.get("top_hypothesis") or {}
+        component = str(top.get("component", "unknown"))
+        top_evidence_ids = top.get("evidence_ids", [])
+
+        if has_code_diff:
+            # Return a code_revert with a mock unified diff reversing the correlated change.
+            mock_diff = (
+                f"diff --git a/{component} b/{component}\n"
+                f"@@ -1 +1 @@\n"
+                f"-old_line\n"
+                f"+new_line\n"
+            )
+            return json.dumps({
+                "summary": f"Revert the correlated change in {component}.",
+                "proposed_changes": [{
+                    "change_type": "code_revert",
+                    "target": component,
+                    "diff": mock_diff,
+                    "summary": f"Revert the correlated change in {component}.",
+                    "steps": [
+                        f"Review the correlated change in {component}.",
+                        "Review the reversed patch (review required; NOT applied).",
+                        "Have a human review and approve the exact patch before any file is changed.",
+                    ],
+                    "evidence_ids": top_evidence_ids,
+                    "protected": False,
+                    "risks": ["The proposed patch is based on observed code-diff and must be reviewed by a human."],
+                }],
+                "risks": ["Proposed fix is based on observed code-diff evidence; human review required."],
+                "impact_if_no_action": "The symptom is likely to continue.",
+                "validation_before": ["Confirm the correlated commit and review the exact patch."],
+                "validation_after": ["Confirm the symptom clears and no new errors appear."],
+                "validation_success": ["The affected task completes without the previous error."],
+                "rollback_steps": ["Restore the previous known-good version from version control (human action)."],
+                "rollback_irreversible": ["Downstream data written after an approved fix may need manual correction."],
+                "confidence_note": "Code-diff evidence is available; the correlated change can be reverted.",
+            })
         return json.dumps({
             "summary": "Rotate the expired upstream API credential (human action).",
             "proposed_changes": [{
