@@ -16,7 +16,16 @@ from evaluation.baselines import run_baseline
 INVESTIGATOR_URL = os.environ.get("INVESTIGATOR_URL", "http://investigator:8088")
 INJECTOR_URL = os.environ.get("INJECTOR_URL", "http://injector:8092")
 PROMETHEUS_URL = os.environ.get("PROMETHEUS_URL", "http://prometheus:9090")
-AIRFLOW_URL = os.environ.get("AIRFLOW_URL", "http://airflow-webserver:8080")
+AIRFLOW_URL = os.environ.get("AIRFLOW_URL", "http://airflow-webserver:8088")
+API_AUTH_TOKEN = os.environ.get("API_AUTH_TOKEN", "")
+
+
+def _auth_headers() -> dict[str, str]:
+    """Auth headers for investigator API calls (empty when auth is disabled)."""
+    h: dict[str, str] = {}
+    if API_AUTH_TOKEN:
+        h["Authorization"] = f"Bearer {API_AUTH_TOKEN}"
+    return h
 
 
 def load_scenarios(path: str) -> list[dict[str, Any]]:
@@ -69,13 +78,13 @@ def wait_for_baseline(timeout_s: int = 360) -> bool:
 
 
 def list_incidents() -> list[dict[str, Any]]:
-    r = requests.get(f"{INVESTIGATOR_URL}/incidents", timeout=10)
+    r = requests.get(f"{INVESTIGATOR_URL}/incidents", timeout=10, headers=_auth_headers())
     r.raise_for_status()
     return r.json().get("items", [])
 
 
 def get_report(incident_id: str) -> dict[str, Any] | None:
-    r = requests.get(f"{INVESTIGATOR_URL}/incidents/{incident_id}/report", timeout=10)
+    r = requests.get(f"{INVESTIGATOR_URL}/incidents/{incident_id}/report", timeout=10, headers=_auth_headers())
     if r.status_code == 404:
         return None
     r.raise_for_status()
