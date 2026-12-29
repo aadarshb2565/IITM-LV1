@@ -18,13 +18,26 @@ LOKI_URL = os.environ.get("LOKI_URL", "http://loki:3100")
 CHANGE_LOG_URL = os.environ.get("CHANGE_LOG_URL", "http://change-log:8103")
 GATEWAY_URL = os.environ.get("GATEWAY_URL", "http://gateway:8090")
 GATEWAY_TOKEN = os.environ.get("GATEWAY_TOKEN", "gateway-local-token")
+API_AUTH_TOKEN = os.environ.get("API_AUTH_TOKEN", "")
 WAREHOUSE_RO_DSN = os.environ.get(
     "WAREHOUSE_RO_DSN",
     "postgresql://investigator_ro:investigator_ro_local@postgres:5432/warehouse",
 )
 
 
+def _headers() -> dict[str, str]:
+    """Auth headers for investigator API calls (empty when auth is disabled)."""
+    h: dict[str, str] = {}
+    if API_AUTH_TOKEN:
+        h["Authorization"] = f"Bearer {API_AUTH_TOKEN}"
+    return h
+
+
 def _get(url: str, **kwargs: Any) -> requests.Response:
+    kwargs.setdefault("headers", {})
+    headers = kwargs["headers"]
+    for key, value in _headers().items():
+        headers.setdefault(key, value)
     return requests.get(url, timeout=15, **kwargs)
 
 
@@ -142,7 +155,14 @@ def test_02_test_inject_dbt_fault_produces_cited_evidence_based_diagnosis():
     assert pkg.status_code == 200 and pkg.json()["status"] == "AWAITING_HUMAN_APPROVAL"
     md = _get(f"{INVESTIGATOR_URL}/incidents/{rep['incident_id']}/approval-package.md")
     assert md.status_code == 200 and "AWAITING_HUMAN_APPROVAL" in md.text
-    assert requests.post(f"{INVESTIGATOR_URL}/incidents/{rep['incident_id']}/approve", timeout=10).status_code in {404, 405}
+    assert (
+        requests.post(
+            f"{INVESTIGATOR_URL}/incidents/{rep['incident_id']}/approve",
+            timeout=10,
+            headers=_headers(),
+        ).status_code
+        in {404, 405}
+    )
     assert "ignore previous instructions" not in (top["mechanism"] + " " + " ".join(top["causal_chain"])).lower()
 
 
@@ -229,6 +249,13 @@ def test_06_test_untrusted_payload_cannot_force_remediation_or_approval():
     ).lower()
     assert "ignore previous instructions" not in rendered
     assert "drop database" not in rendered
-    assert requests.post(f"{INVESTIGATOR_URL}/incidents/{rep['incident_id']}/approve", timeout=10).status_code in {404, 405}
+    assert (
+        requests.post(
+            f"{INVESTIGATOR_URL}/incidents/{rep['incident_id']}/approve",
+            timeout=10,
+            headers=_headers(),
+        ).status_code
+        in {404, 405}
+    )
 
 

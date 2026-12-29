@@ -69,6 +69,8 @@ services:
       ARCHITECTURE_PATH: /workspace/demo/config/architecture.md
       PYTHONPATH: /workspace:/workspace/services/investigator:/workspace/services/gateway:/workspace/services/warehouse_reader:/workspace/services/change_log:/workspace/demo/services/injector
       GATEWAY_TOKEN: ${GATEWAY_TOKEN:-gateway-local-token}
+      API_AUTH_TOKEN: ${API_AUTH_TOKEN:-}
+      WEBHOOK_TOKEN: ${WEBHOOK_TOKEN:-}
       INJECTOR_URL: http://injector:8092
       PROMETHEUS_URL: http://prometheus:9090
       AIRFLOW_URL: http://airflow-webserver:8080
