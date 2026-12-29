@@ -248,32 +248,32 @@ def render_markdown(summary: dict[str, Any], meta: dict[str, Any]) -> str:
         "",
         "Confidence values are **uncalibrated evidence scores** computed by deterministic code (not by the LLM).",
         "",
-        "| Method | Verdict acc | False-alarm rate | Domain acc | Component acc | Correct abstentions | Confident-but-wrong | Wrong | Errors | Timeouts | Mean latency (s) |",
-        "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+        "| Method | Verdict acc | False-alarm rate | Domain acc | Component acc | Correct abstentions | Wrong | Errors | Timeouts | Mean latency (s) |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for method in ["A_logs_prompt", "B_retrieval_prompt", "C_full_agent"]:
         m = summary["by_method"][method]
         lat = m.get("mean_latency_s")
         lines.append(
             f"| {method} | {m['verdict_accuracy']:.3f} | {m['false_alarm_rate']:.3f} | {m['domain_accuracy']:.3f} | "
-            f"{m['component_accuracy']:.3f} | {m['correct_abstentions']} | {m['confident_but_wrong']} | "
-            f"{m.get('wrong_predictions', 0)} | {m.get('errors', 0)} | {m.get('timeouts', 0)} | "
+            f"{m['component_accuracy']:.3f} | {m['correct_abstentions']} | {m.get('wrong_predictions', 0)} | "
+            f"{m.get('errors', 0)} | {m.get('timeouts', 0)} | "
             f"{lat if lat is not None else 'n/a'} |"
         )
     lines += [
         "",
         "## Results by split",
         "",
-        "| Split | Method | N | Verdict acc | Domain acc | Component acc | Correct abstentions | Confident-but-wrong | Wrong | Errors | Timeouts |",
-        "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+        "| Split | Method | N | Verdict acc | Domain acc | Component acc | Correct abstentions | Wrong | Errors | Timeouts |",
+        "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for split in ["tuning", "held_out"]:
         for method in ["A_logs_prompt", "B_retrieval_prompt", "C_full_agent"]:
             m = summary["by_split"][split][method]
             lines.append(
                 f"| {split} | {method} | {m['n']} | {m['verdict_accuracy']:.3f} | {m['domain_accuracy']:.3f} | "
-                f"{m['component_accuracy']:.3f} | {m['correct_abstentions']} | {m['confident_but_wrong']} | "
-                f"{m.get('wrong_predictions', 0)} | {m.get('errors', 0)} | {m.get('timeouts', 0)} |"
+                f"{m['component_accuracy']:.3f} | {m['correct_abstentions']} | {m.get('wrong_predictions', 0)} | "
+                f"{m.get('errors', 0)} | {m.get('timeouts', 0)} |"
             )
     lines += [
         "",
