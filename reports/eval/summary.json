@@ -1,72 +1,80 @@
 {
-  "total_runs": 9,
+  "total_runs": 11,
   "by_method": {
     "A_logs_prompt": {
-      "n": 9,
-      "verdict_accuracy": 0.6667,
-      "false_alarm_rate": 0.1111,
-      "domain_accuracy": 0.6667,
-      "component_accuracy": 0.5556,
-      "correct_abstentions": 0,
-      "confident_but_wrong": 0,
-      "wrong_predictions": 7,
-      "errors": 0,
-      "timeouts": 0,
-      "mean_latency_s": 3.74,
-      "calibration_buckets": {
-        "0.6-0.8": {
-          "count": 7,
-          "correct": 6
-        },
-        "0.4-0.6": {
-          "count": 2,
-          "correct": 0
-        }
-      }
-    },
-    "B_retrieval_prompt": {
-      "n": 9,
-      "verdict_accuracy": 0.7778,
-      "false_alarm_rate": 0.1111,
-      "domain_accuracy": 0.8889,
-      "component_accuracy": 0.7778,
+      "n": 11,
+      "verdict_accuracy": 0.5455,
+      "false_alarm_rate": 0.1818,
+      "domain_accuracy": 0.7273,
+      "component_accuracy": 0.5455,
       "correct_abstentions": 0,
       "confident_but_wrong": 1,
-      "wrong_predictions": 5,
-      "errors": 0,
+      "wrong_predictions": 6,
+      "errors": 2,
       "timeouts": 0,
-      "mean_latency_s": 5.28,
+      "mean_latency_s": 6.17,
       "calibration_buckets": {
         "0.6-0.8": {
           "count": 8,
           "correct": 6
         },
         "0.0-0.4": {
+          "count": 2,
+          "correct": 0
+        },
+        "0.4-0.6": {
           "count": 1,
+          "correct": 0
+        }
+      }
+    },
+    "B_retrieval_prompt": {
+      "n": 11,
+      "verdict_accuracy": 0.7273,
+      "false_alarm_rate": 0.1818,
+      "domain_accuracy": 0.7273,
+      "component_accuracy": 0.7273,
+      "correct_abstentions": 0,
+      "confident_but_wrong": 0,
+      "wrong_predictions": 4,
+      "errors": 1,
+      "timeouts": 0,
+      "mean_latency_s": 4.34,
+      "calibration_buckets": {
+        "0.6-0.8": {
+          "count": 7,
+          "correct": 7
+        },
+        "0.0-0.4": {
+          "count": 3,
           "correct": 1
+        },
+        "0.4-0.6": {
+          "count": 1,
+          "correct": 0
         }
       }
     },
     "C_full_agent": {
-      "n": 9,
-      "verdict_accuracy": 1.0,
+      "n": 11,
+      "verdict_accuracy": 0.9091,
       "false_alarm_rate": 0.0,
-      "domain_accuracy": 0.7778,
-      "component_accuracy": 0.6667,
+      "domain_accuracy": 0.6364,
+      "component_accuracy": 0.5455,
       "correct_abstentions": 1,
       "confident_but_wrong": 0,
-      "wrong_predictions": 3,
+      "wrong_predictions": 4,
       "errors": 0,
-      "timeouts": 0,
-      "mean_latency_s": 56.69,
+      "timeouts": 1,
+      "mean_latency_s": 79.6,
       "calibration_buckets": {
         "0.4-0.6": {
           "count": 3,
           "correct": 3
         },
         "0.0-0.4": {
-          "count": 4,
-          "correct": 4
+          "count": 6,
+          "correct": 5
         },
         "0.6-0.8": {
           "count": 2,
@@ -79,20 +87,24 @@
     "tuning": {
       "A_logs_prompt": {
         "n": 6,
-        "verdict_accuracy": 0.8333,
+        "verdict_accuracy": 0.6667,
         "false_alarm_rate": 0.0,
-        "domain_accuracy": 0.6667,
-        "component_accuracy": 0.5,
+        "domain_accuracy": 0.5,
+        "component_accuracy": 0.3333,
         "correct_abstentions": 0,
         "confident_but_wrong": 0,
-        "wrong_predictions": 4,
-        "errors": 0,
+        "wrong_predictions": 3,
+        "errors": 2,
         "timeouts": 0,
-        "mean_latency_s": 4.31,
+        "mean_latency_s": 6.58,
         "calibration_buckets": {
           "0.6-0.8": {
-            "count": 6,
-            "correct": 5
+            "count": 4,
+            "correct": 4
+          },
+          "0.0-0.4": {
+            "count": 2,
+            "correct": 0
           }
         }
       },
@@ -100,18 +112,22 @@
         "n": 6,
         "verdict_accuracy": 0.8333,
         "false_alarm_rate": 0.0,
-        "domain_accuracy": 0.8333,
+        "domain_accuracy": 0.6667,
         "component_accuracy": 0.6667,
         "correct_abstentions": 0,
         "confident_but_wrong": 0,
-        "wrong_predictions": 4,
-        "errors": 0,
+        "wrong_predictions": 2,
+        "errors": 1,
         "timeouts": 0,
-        "mean_latency_s": 7.16,
+        "mean_latency_s": 4.69,
         "calibration_buckets": {
           "0.6-0.8": {
-            "count": 6,
-            "correct": 5
+            "count": 4,
+            "correct": 4
+          },
+          "0.0-0.4": {
+            "count": 2,
+            "correct": 1
           }
         }
       },
@@ -126,7 +142,7 @@
         "wrong_predictions": 3,
         "errors": 0,
         "timeouts": 0,
-        "mean_latency_s": 51.36,
+        "mean_latency_s": 52.89,
         "calibration_buckets": {
           "0.4-0.6": {
             "count": 2,
@@ -145,73 +161,77 @@
     },
     "held_out": {
       "A_logs_prompt": {
-        "n": 3,
-        "verdict_accuracy": 0.3333,
-        "false_alarm_rate": 0.3333,
-        "domain_accuracy": 0.6667,
-        "component_accuracy": 0.6667,
+        "n": 5,
+        "verdict_accuracy": 0.4,
+        "false_alarm_rate": 0.4,
+        "domain_accuracy": 1.0,
+        "component_accuracy": 0.8,
         "correct_abstentions": 0,
-        "confident_but_wrong": 0,
+        "confident_but_wrong": 1,
         "wrong_predictions": 3,
         "errors": 0,
         "timeouts": 0,
-        "mean_latency_s": 2.58,
+        "mean_latency_s": 5.84,
         "calibration_buckets": {
-          "0.4-0.6": {
-            "count": 2,
-            "correct": 0
-          },
           "0.6-0.8": {
+            "count": 4,
+            "correct": 2
+          },
+          "0.4-0.6": {
             "count": 1,
-            "correct": 1
+            "correct": 0
           }
         }
       },
       "B_retrieval_prompt": {
-        "n": 3,
-        "verdict_accuracy": 0.6667,
-        "false_alarm_rate": 0.3333,
-        "domain_accuracy": 1.0,
-        "component_accuracy": 1.0,
+        "n": 5,
+        "verdict_accuracy": 0.6,
+        "false_alarm_rate": 0.4,
+        "domain_accuracy": 0.8,
+        "component_accuracy": 0.8,
         "correct_abstentions": 0,
-        "confident_but_wrong": 1,
-        "wrong_predictions": 1,
+        "confident_but_wrong": 0,
+        "wrong_predictions": 2,
         "errors": 0,
         "timeouts": 0,
-        "mean_latency_s": 1.51,
+        "mean_latency_s": 3.98,
         "calibration_buckets": {
           "0.0-0.4": {
             "count": 1,
-            "correct": 1
+            "correct": 0
           },
           "0.6-0.8": {
-            "count": 2,
-            "correct": 1
+            "count": 3,
+            "correct": 3
+          },
+          "0.4-0.6": {
+            "count": 1,
+            "correct": 0
           }
         }
       },
       "C_full_agent": {
-        "n": 3,
-        "verdict_accuracy": 1.0,
+        "n": 5,
+        "verdict_accuracy": 0.8,
         "false_alarm_rate": 0.0,
-        "domain_accuracy": 1.0,
-        "component_accuracy": 1.0,
+        "domain_accuracy": 0.6,
+        "component_accuracy": 0.6,
         "correct_abstentions": 1,
         "confident_but_wrong": 0,
-        "wrong_predictions": 0,
+        "wrong_predictions": 1,
         "errors": 0,
-        "timeouts": 0,
-        "mean_latency_s": 67.37,
+        "timeouts": 1,
+        "mean_latency_s": 111.65,
         "calibration_buckets": {
+          "0.0-0.4": {
+            "count": 3,
+            "correct": 2
+          },
           "0.6-0.8": {
             "count": 1,
             "correct": 1
           },
           "0.4-0.6": {
-            "count": 1,
-            "correct": 1
-          },
-          "0.0-0.4": {
             "count": 1,
             "correct": 1
           }
@@ -299,6 +319,19 @@
       "error": null
     },
     {
+      "scenario": "storage_unavailable",
+      "split": "held_out",
+      "expected": "REAL",
+      "actual": null,
+      "status": "timeout",
+      "outcome": "timeout",
+      "confidence": 0.0,
+      "verdict_ok": false,
+      "domain_ok": false,
+      "component_ok": false,
+      "error": "timeout waiting for report after 300s"
+    },
+    {
       "scenario": "false_alarm_config_touch",
       "split": "held_out",
       "expected": "FALSE_ALARM",
@@ -331,11 +364,24 @@
       "actual": "REAL",
       "status": "INCONCLUSIVE",
       "outcome": "ok",
-      "confidence": 0.233161,
+      "confidence": 0.349658,
       "verdict_ok": true,
       "domain_ok": true,
       "component_ok": true,
       "error": null
+    },
+    {
+      "scenario": "source_api_credential",
+      "split": "held_out",
+      "expected": "REAL",
+      "actual": "REAL",
+      "status": "INCONCLUSIVE",
+      "outcome": "wrong_prediction",
+      "confidence": 0.041364,
+      "verdict_ok": true,
+      "domain_ok": false,
+      "component_ok": false,
+      "error": "domain expected=['api_failure_rate_limit_or_dependency', 'authentication_permissions_connectivity'] actual=['other', 'pipeline_failure']; component expected=source_api actual=unknown"
     }
   ],
   "failures": [
@@ -353,11 +399,11 @@
       "scenario": "schema_drift",
       "method": "A_logs_prompt",
       "expected": "REAL",
-      "actual": "REAL",
-      "status": null,
-      "outcome": "wrong_prediction",
-      "confidence": 0.6,
-      "error": "domain expected=['schema_or_contract_change'] actual=['sql_or_transformation_error']; component expected=raw_orders actual=airflow_scheduler"
+      "actual": "ERROR",
+      "status": "error",
+      "outcome": "error",
+      "confidence": 0.0,
+      "error": "HTTPStatusError: Server error '503 Service Unavailable' for url 'http://gateway:8090/llm/complete'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/503"
     },
     {
       "scenario": "schema_drift",
@@ -367,7 +413,7 @@
       "status": null,
       "outcome": "wrong_prediction",
       "confidence": 0.6,
-      "error": "component expected=raw_orders actual=airflow_scheduler"
+      "error": "component expected=raw_orders actual=source_api"
     },
     {
       "scenario": "schema_drift",
@@ -387,17 +433,17 @@
       "status": null,
       "outcome": "wrong_prediction",
       "confidence": 0.6,
-      "error": "domain expected=['bad_source_data'] actual=['sql_or_transformation_error']; component expected=raw_orders actual=postgres_warehouse"
+      "error": "component expected=raw_orders actual=postgres_warehouse"
     },
     {
       "scenario": "bad_data",
       "method": "B_retrieval_prompt",
       "expected": "REAL",
-      "actual": "REAL",
-      "status": null,
-      "outcome": "wrong_prediction",
-      "confidence": 0.6,
-      "error": "component expected=raw_orders actual=airflow_scheduler"
+      "actual": "ERROR",
+      "status": "error",
+      "outcome": "error",
+      "confidence": 0.0,
+      "error": "HTTPStatusError: Server error '503 Service Unavailable' for url 'http://gateway:8090/llm/complete'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/503"
     },
     {
       "scenario": "bad_data",
@@ -408,6 +454,16 @@
       "outcome": "wrong_prediction",
       "confidence": 0.041364,
       "error": "domain expected=['bad_source_data'] actual=['other', 'pipeline_failure']; component expected=raw_orders actual=unknown"
+    },
+    {
+      "scenario": "freshness_staleness",
+      "method": "A_logs_prompt",
+      "expected": "REAL",
+      "actual": "REAL",
+      "status": null,
+      "outcome": "wrong_prediction",
+      "confidence": 0.6,
+      "error": "domain expected=['infrastructure_or_config_change', 'pipeline_failure'] actual=['service_degradation_or_misconfiguration']"
     },
     {
       "scenario": "freshness_staleness",
@@ -433,21 +489,41 @@
       "scenario": "false_alarm_metric_blip",
       "method": "A_logs_prompt",
       "expected": "FALSE_ALARM",
-      "actual": "REAL",
-      "status": null,
-      "outcome": "wrong_prediction",
-      "confidence": 0.6,
-      "error": "verdict expected=FALSE_ALARM actual=REAL"
+      "actual": "ERROR",
+      "status": "error",
+      "outcome": "error",
+      "confidence": 0.0,
+      "error": "HTTPStatusError: Server error '503 Service Unavailable' for url 'http://gateway:8090/llm/complete'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/503"
     },
     {
-      "scenario": "false_alarm_metric_blip",
-      "method": "B_retrieval_prompt",
-      "expected": "FALSE_ALARM",
-      "actual": "REAL",
+      "scenario": "storage_unavailable",
+      "method": "A_logs_prompt",
+      "expected": "REAL",
+      "actual": "FALSE_ALARM",
       "status": null,
       "outcome": "wrong_prediction",
-      "confidence": 0.6,
-      "error": "verdict expected=FALSE_ALARM actual=REAL"
+      "confidence": 0.7,
+      "error": "verdict expected=REAL actual=FALSE_ALARM; component expected=landing_zone actual=airflow_scheduler"
+    },
+    {
+      "scenario": "storage_unavailable",
+      "method": "B_retrieval_prompt",
+      "expected": "REAL",
+      "actual": "FALSE_ALARM",
+      "status": null,
+      "outcome": "wrong_prediction",
+      "confidence": 0.3,
+      "error": "verdict expected=REAL actual=FALSE_ALARM; domain expected=['pipeline_failure', 'service_degradation_or_misconfiguration'] actual=['other']; component expected=landing_zone actual=unknown"
+    },
+    {
+      "scenario": "storage_unavailable",
+      "method": "C_full_agent",
+      "expected": "REAL",
+      "actual": null,
+      "status": "timeout",
+      "outcome": "timeout",
+      "confidence": null,
+      "error": "timeout waiting for report after 300s"
     },
     {
       "scenario": "false_alarm_config_touch",
@@ -456,18 +532,8 @@
       "actual": "REAL",
       "status": null,
       "outcome": "wrong_prediction",
-      "confidence": 0.4,
-      "error": "verdict expected=FALSE_ALARM actual=REAL"
-    },
-    {
-      "scenario": "red_herring_then_dbt_error",
-      "method": "A_logs_prompt",
-      "expected": "REAL",
-      "actual": "REAL",
-      "status": null,
-      "outcome": "wrong_prediction",
       "confidence": 0.6,
-      "error": "domain expected=['sql_or_transformation_error'] actual=['pipeline_failure']; component expected=dbt_runner actual=airflow_scheduler"
+      "error": "verdict expected=FALSE_ALARM actual=REAL"
     },
     {
       "scenario": "ambiguous_inconclusive",
@@ -486,12 +552,22 @@
       "actual": "FALSE_ALARM",
       "status": null,
       "outcome": "wrong_prediction",
-      "confidence": 0.7,
+      "confidence": 0.5,
       "error": "verdict expected=REAL actual=FALSE_ALARM; expected INCONCLUSIVE status, got None"
+    },
+    {
+      "scenario": "source_api_credential",
+      "method": "C_full_agent",
+      "expected": "REAL",
+      "actual": "REAL",
+      "status": "INCONCLUSIVE",
+      "outcome": "wrong_prediction",
+      "confidence": 0.041364,
+      "error": "domain expected=['api_failure_rate_limit_or_dependency', 'authentication_permissions_connectivity'] actual=['other', 'pipeline_failure']; component expected=source_api actual=unknown"
     }
   ],
   "meta": {
-    "generated_at": "2026-12-29T14:51:20.197166+00:00",
+    "generated_at": "2026-12-29T15:54:10.480242+00:00",
     "provider": "gemini",
     "model": "gemini-3.5-flash-lite",
     "temperature": 0.0,
@@ -513,9 +589,11 @@
       "false_alarm_metric_blip"
     ],
     "held_out_scenarios": [
+      "storage_unavailable",
       "false_alarm_config_touch",
       "red_herring_then_dbt_error",
-      "ambiguous_inconclusive"
+      "ambiguous_inconclusive",
+      "source_api_credential"
     ]
   }
 }
