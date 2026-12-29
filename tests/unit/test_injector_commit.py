@@ -50,7 +50,7 @@ def test_inject_then_reset_commits_real_changes(tmp_path: Path, monkeypatch: pyt
     target.write_text(cli.BAD_STG_SQL, encoding="utf-8")
     injected_sha = cli._git_repo_commit("Adjust staging order projection")
     assert injected_sha and injected_sha != head
-    assert "nonexistent_column" in _git(repo, "show", "HEAD:dbt/models/staging/stg_orders.sql").stdout
+    assert "discount_code" in _git(repo, "show", "HEAD:dbt/models/staging/stg_orders.sql").stdout
 
     target.write_text(cli.GOOD_STG_SQL, encoding="utf-8")
     restored_sha = cli._git_repo_commit("Restore baseline staging order projection")

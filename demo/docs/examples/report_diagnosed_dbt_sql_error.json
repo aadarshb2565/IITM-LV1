@@ -555,7 +555,7 @@
             "files": [
               "dbt/models/staging/stg_orders.sql"
             ],
-            "diff_excerpt": " dbt/models/staging/stg_orders.sql | 3 ++-\n 1 file changed, 2 insertions(+), 1 deletion(-)\n\ndiff --git a/dbt/models/staging/stg_orders.sql b/dbt/models/staging/stg_orders.sql\nindex a3da1ab..570497b 100644\n--- a/dbt/models/staging/stg_orders.sql\n+++ b/dbt/models/staging/stg_orders.sql\n@@ -7,3 +7,4 @@ select\n   event_ts,\n-  updated_at\n+  updated_at,\n+  nonexistent_column -- injected defect\n from raw.orders\n"
+            "diff_excerpt": " dbt/models/staging/stg_orders.sql | 3 ++-\n 1 file changed, 2 insertions(+), 1 deletion(-)\n\ndiff --git a/dbt/models/staging/stg_orders.sql b/dbt/models/staging/stg_orders.sql\nindex a3da1ab..570497b 100644\n--- a/dbt/models/staging/stg_orders.sql\n+++ b/dbt/models/staging/stg_orders.sql\n@@ -7,3 +7,4 @@ select\n   event_ts,\n-  updated_at\n+  updated_at,\n+  discount_code\n from raw.orders\n"
           }
         ]
       },
@@ -635,7 +635,7 @@
             "files": [
               "dbt/models/staging/stg_orders.sql"
             ],
-            "diff_excerpt": " dbt/models/staging/stg_orders.sql | 3 ++-\n 1 file changed, 2 insertions(+), 1 deletion(-)\n\ndiff --git a/dbt/models/staging/stg_orders.sql b/dbt/models/staging/stg_orders.sql\nindex a3da1ab..570497b 100644\n--- a/dbt/models/staging/stg_orders.sql\n+++ b/dbt/models/staging/stg_orders.sql\n@@ -7,3 +7,4 @@ select\n   event_ts,\n-  updated_at\n+  updated_at,\n+  nonexistent_column -- injected defect\n from raw.orders\n"
+            "diff_excerpt": " dbt/models/staging/stg_orders.sql | 3 ++-\n 1 file changed, 2 insertions(+), 1 deletion(-)\n\ndiff --git a/dbt/models/staging/stg_orders.sql b/dbt/models/staging/stg_orders.sql\nindex a3da1ab..570497b 100644\n--- a/dbt/models/staging/stg_orders.sql\n+++ b/dbt/models/staging/stg_orders.sql\n@@ -7,3 +7,4 @@ select\n   event_ts,\n-  updated_at\n+  updated_at,\n+  discount_code\n from raw.orders\n"
           }
         ]
       },
@@ -747,7 +747,7 @@
             "files": [
               "dbt/models/staging/stg_orders.sql"
             ],
-            "diff_excerpt": " dbt/models/staging/stg_orders.sql | 3 ++-\n 1 file changed, 2 insertions(+), 1 deletion(-)\n\ndiff --git a/dbt/models/staging/stg_orders.sql b/dbt/models/staging/stg_orders.sql\nindex a3da1ab..570497b 100644\n--- a/dbt/models/staging/stg_orders.sql\n+++ b/dbt/models/staging/stg_orders.sql\n@@ -7,3 +7,4 @@ select\n   event_ts,\n-  updated_at\n+  updated_at,\n+  nonexistent_column -- injected defect\n from raw.orders\n"
+            "diff_excerpt": " dbt/models/staging/stg_orders.sql | 3 ++-\n 1 file changed, 2 insertions(+), 1 deletion(-)\n\ndiff --git a/dbt/models/staging/stg_orders.sql b/dbt/models/staging/stg_orders.sql\nindex a3da1ab..570497b 100644\n--- a/dbt/models/staging/stg_orders.sql\n+++ b/dbt/models/staging/stg_orders.sql\n@@ -7,3 +7,4 @@ select\n   event_ts,\n-  updated_at\n+  updated_at,\n+  discount_code\n from raw.orders\n"
           }
         ]
       },
@@ -785,8 +785,8 @@
       "value": {
         "match_count": 2,
         "samples": [
-          "2026-12-24 17:08:43.295 UTC [1494] ERROR:  column \"nonexistent_column\" does not exist at character 326",
-          "2026-12-24 17:07:38.185 UTC [1383] ERROR:  column \"nonexistent_column\" does not exist at character 326"
+          "2026-12-24 17:08:43.295 UTC [1494] ERROR:  column \"discount_code\" does not exist at character 326",
+          "2026-12-24 17:07:38.185 UTC [1383] ERROR:  column \"discount_code\" does not exist at character 326"
         ]
       },
       "summary": "Found 2 log lines matching pattern in window.",
@@ -897,7 +897,7 @@
             "files": [
               "dbt/models/staging/stg_orders.sql"
             ],
-            "diff_excerpt": " dbt/models/staging/stg_orders.sql | 3 ++-\n 1 file changed, 2 insertions(+), 1 deletion(-)\n\ndiff --git a/dbt/models/staging/stg_orders.sql b/dbt/models/staging/stg_orders.sql\nindex a3da1ab..570497b 100644\n--- a/dbt/models/staging/stg_orders.sql\n+++ b/dbt/models/staging/stg_orders.sql\n@@ -7,3 +7,4 @@ select\n   event_ts,\n-  updated_at\n+  updated_at,\n+  nonexistent_column -- injected defect\n from raw.orders\n"
+            "diff_excerpt": " dbt/models/staging/stg_orders.sql | 3 ++-\n 1 file changed, 2 insertions(+), 1 deletion(-)\n\ndiff --git a/dbt/models/staging/stg_orders.sql b/dbt/models/staging/stg_orders.sql\nindex a3da1ab..570497b 100644\n--- a/dbt/models/staging/stg_orders.sql\n+++ b/dbt/models/staging/stg_orders.sql\n@@ -7,3 +7,4 @@ select\n   event_ts,\n-  updated_at\n+  updated_at,\n+  discount_code\n from raw.orders\n"
           }
         ]
       },

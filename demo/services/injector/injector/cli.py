@@ -41,7 +41,7 @@ BAD_STG_SQL = """select
   currency,
   event_ts,
   updated_at,
-  nonexistent_column -- injected defect
+  discount_code
 from raw.orders
 where order_id is not null
 """

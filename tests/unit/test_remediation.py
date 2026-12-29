@@ -108,7 +108,7 @@ def test_reversed_patch_applies_cleanly_and_matches_instructions(tmp_path):
     (repo / "dbt" / "models" / "staging").mkdir(parents=True)
     target = Path("dbt/models/staging/model.sql")
     good = "select\n  event_ts,\n  updated_at\nfrom raw.orders\n"
-    bad = "select\n  event_ts,\n  updated_at,\n  bad_column -- injected defect\nfrom raw.orders\n"
+    bad = "select\n  event_ts,\n  updated_at,\n  discount_code\nfrom raw.orders\n"
     (repo / target).write_text(good)
     base_blob = subprocess.run(["git", "hash-object", str(repo / target)], cwd=repo,
                                capture_output=True, text=True, check=True).stdout.strip()
@@ -147,7 +147,7 @@ def test_reversed_patch_applies_cleanly_and_matches_instructions(tmp_path):
     assert change.diff.endswith("\n")
     steps = " ".join(change.steps)
     assert "NOT applied" in steps
-    assert "bad_column -- injected defect" in steps
+    assert "discount_code" in steps
     assert "updated_at" in steps
     assert "Remove the added line(s)" not in steps
 

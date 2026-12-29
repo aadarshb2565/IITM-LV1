@@ -26,13 +26,13 @@ index a3da1ab..570497b 100644
    event_ts,
 +  updated_at
 -  updated_at,
--  nonexistent_column -- injected defect
+-  discount_code
  from raw.orders
 ```
 
 Steps:
 - Review commit f715fc1dd83097f235c0544d2a6c5a538f52ab39 (Adjust staging order projection) affecting dbt/models/staging/stg_orders.sql.
-- Prepare a patch that reverses the observed change: Remove the added line(s) shown in the diff: updated_at; nonexistent_column -- injected defect.
+- Prepare a patch that reverses the observed change: Remove the added line(s) shown in the diff: updated_at; discount_code.
 - Have a human review and approve the exact patch before any file is changed.
 - After approval, apply the patch in a development or staging environment first (human action).
 
